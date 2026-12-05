@@ -92,9 +92,14 @@ func _initialize() -> void:
 	menu.show_panel("how")
 	check(menu.panel_name() == "how", "how-to-play panel opens")
 	menu.show_panel("main")
-	menu.press_button("2 PLAYERS")
+	menu.press_button("2 players")
 	await frames(5)
 	check(not current_scene.in_menu and not current_scene.p2.is_cpu, "2 PLAYERS starts a human vs human match")
+
+	# --- player names: invisible characters and long names (security list items 2 + 20) ---
+	check(menu._clean("an\u200bar") == "ANAR", "zero-width space removed from name")
+	check(menu._clean("\u202ebat  \n x") == "BAT X", "RTL override, newline, double space removed")
+	check(menu._clean("A".repeat(52)).length() == 12, "52-char name cut to 12")
 
 	print("MENU OK" if fails == 0 else "MENU FAILED (%d)" % fails)
 	quit(1 if fails else 0)

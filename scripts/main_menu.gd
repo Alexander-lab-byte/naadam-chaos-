@@ -90,8 +90,20 @@ func _start(vs_cpu: bool) -> void:
 	arena.start_match(vs_cpu)
 
 
+## Player name: no invisible characters (zero-width, right-to-left tricks,
+## control codes), single spaces, max 12 letters. The server cleans it again.
 func _clean(s: String) -> String:
-	return s.strip_edges().to_upper().left(12)
+	var out := ""
+	for i in s.length():
+		var c := s.unicode_at(i)
+		if c < 32 or (c >= 0x7f and c <= 0x9f) or c == 0xad or (c >= 0x200b and c <= 0x200f) \
+				or (c >= 0x202a and c <= 0x202e) or (c >= 0x2060 and c <= 0x206f) \
+				or (c >= 0xfe00 and c <= 0xfe0f) or c == 0xfeff:
+			continue
+		out += char(c)
+	while out.contains("  "):
+		out = out.replace("  ", " ")
+	return out.strip_edges().to_upper().left(12).strip_edges()
 
 
 # ---------------------------------------------------------------- panels
@@ -109,14 +121,14 @@ func _build_main() -> Control:
 	title.add_child(_label("NAADAM", 56, INK, true))
 	title.add_child(_label("CHAOS", 56, RED, true))
 	v.add_child(title)
-	v.add_child(_label("Real Naadam rules, made into party games", 20, MUTED))
+	v.add_child(_label("Mongolian wrestling. Knee on the grass = you lose.", 20, MUTED))
 
 	# events: bökh is here, archery is a 3D web page, horse race is next
 	var ev := HBoxContainer.new()
 	ev.add_theme_constant_override("separation", 8)
-	ev.add_child(_chip("BÖKH", INK, PAPER))
-	ev.add_child(_chip("ARCHERY", INK, PAPER))
-	ev.add_child(_chip("HORSE RACE · soon", CLEAR, MUTED, LINE))
+	ev.add_child(_chip("Bökh", INK, PAPER))
+	ev.add_child(_chip("Archery", INK, PAPER))
+	ev.add_child(_chip("Horse race · soon", CLEAR, MUTED, LINE))
 	v.add_child(ev)
 
 	# player names
@@ -126,7 +138,7 @@ func _build_main() -> Control:
 	for i in 2:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_child(_label("RED WRESTLER" if i == 0 else "BLUE (2 players)", 16, RED if i == 0 else BLUE, true))
+		col.add_child(_label("Red wrestler" if i == 0 else "Blue wrestler (2 players)", 16, RED if i == 0 else BLUE, true))
 		var le := LineEdit.new()
 		le.max_length = 12
 		le.placeholder_text = "Player %d" % (i + 1)
@@ -139,11 +151,11 @@ func _build_main() -> Control:
 	v.add_child(nb)
 
 	v.add_child(_spacer(2))
-	_button(v, "1 PLAYER vs CPU", RED, func(): _start(true))
-	_button(v, "2 PLAYERS", CLEAR, func(): _start(false))
-	_button(v, "HOW TO PLAY", CLEAR, func(): show_panel("how"))
-	_button(v, "ARCHERY (SUR KHARVAA)", CLEAR, func(): HallApi.open_archery())
-	_button(v, "HALL OF TITLES", CLEAR, func(): HallApi.open_hall())
+	_button(v, "1 player vs CPU", RED, func(): _start(true))
+	_button(v, "2 players", CLEAR, func(): _start(false))
+	_button(v, "How to play", CLEAR, func(): show_panel("how"))
+	_button(v, "Archery (Sur Kharvaa)", CLEAR, func(): HallApi.open_archery())
+	_button(v, "Hall of Titles", CLEAR, func(): HallApi.open_hall())
 	v.add_child(_spacer(0, true))
 	v.add_child(_label("Mouse, keyboard or gamepad  ·  Esc = pause in a match", 15, MUTED))
 	# typing a name and pressing Enter starts the 1 player game
@@ -158,7 +170,7 @@ func _build_how() -> Control:
 	var panel := _center_panel(root, Vector2(820, 600))
 	var v := _vbox(panel, 12)
 	v.add_child(_band())
-	v.add_child(_label("HOW TO PLAY BÖKH", 40, INK, true))
+	v.add_child(_label("How to play Bökh", 40, INK, true))
 	var rt := RichTextLabel.new()
 	rt.bbcode_enabled = true
 	rt.fit_content = true
@@ -181,7 +193,7 @@ First to 3 falls wins the match.
 [b][color=#1f4e8c]BLUE:[/color][/b]  arrows move · ENTER push · RIGHT SHIFT grab
 [b]Gamepad:[/b]  stick move · A push · X grab · START pause"""
 	v.add_child(rt)
-	_button(v, "BACK", CLEAR, func(): show_panel("main"))
+	_button(v, "Back", CLEAR, func(): show_panel("main"))
 	add_child(root)
 	return root
 
@@ -195,12 +207,12 @@ func _build_pause() -> Control:
 	var panel := _center_panel(root, Vector2(440, 0))
 	var v := _vbox(panel, 16)
 	v.add_child(_band())
-	var t := _label("PAUSED", 44, INK, true)
+	var t := _label("Paused", 44, INK, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	_button(v, "RESUME", RED, resume)
-	_button(v, "RESTART", CLEAR, func(): arena.restart_match())
-	_button(v, "MAIN MENU", CLEAR, func(): arena.back_to_menu())
+	_button(v, "Resume", RED, resume)
+	_button(v, "Restart", CLEAR, func(): arena.restart_match())
+	_button(v, "Main menu", CLEAR, func(): arena.back_to_menu())
 	add_child(root)
 	return root
 
