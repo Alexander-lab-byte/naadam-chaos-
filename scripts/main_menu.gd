@@ -6,22 +6,32 @@ extends CanvasLayer
 ## HALL OF TITLES and ARCHERY open the web pages (Express + MongoDB hall, 3D archery) through HallApi.
 ## Works with mouse, keyboard (arrows + Enter) and gamepad (stick + A).
 
-const RED := Color("c4272f")             # Mongolian flag red
-const BLUE := Color("0066b3")            # Mongolian flag blue
-const GOLD := Color("f2b632")
-const INK := Color(0.05, 0.07, 0.14, 0.86)
-const PAPER := Color("fff4e0")
+# Theme "Steppe felt" (same as /hall/ and /archery/): cream felt + dark brown ink,
+# Mongolian red is the only bright accent. Fonts: Alegreya SC (headings) + Alegreya Sans.
+const RED := Color("b3262d")             # the one bright accent
+const RED_DK := Color("8a1c22")
+const BLUE := Color("1f4e8c")            # only for the blue wrestler's name
+const PAPER := Color("faf4e6")           # panel background
+const INK := Color("2a1d14")             # text
+const MUTED := Color("6e5b48")
+const LINE := Color("d6c3a0")
+const CLEAR := Color(0, 0, 0, 0)
+const HEAD_FONT := preload("res://assets/fonts/AlegreyaSC-ExtraBold.ttf")
+const BODY_FONT := preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
+const BOLD_FONT := preload("res://assets/fonts/AlegreyaSans-Bold.ttf")
 
 @onready var arena: Node = get_parent()
 
 var _panels := {}
 var _current := ""
 var _name_boxes: Array[LineEdit] = []
+var _theme: Theme
 
 
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS   # keeps working while the game is paused
+	_theme = _make_theme()
 	_panels.main = _build_main()
 	_panels.how = _build_how()
 	_panels.pause = _build_pause()
@@ -88,24 +98,25 @@ func _clean(s: String) -> String:
 
 func _build_main() -> Control:
 	var root := _full_rect()
-	var panel := _panel(root, INK)
+	var panel := _panel(root)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE, 40)
 	panel.custom_minimum_size.x = 500
-	var v := _vbox(panel, 10)
+	var v := _vbox(panel, 8)
+	v.add_child(_band())
 
 	var title := HBoxContainer.new()
-	title.add_theme_constant_override("separation", 14)
-	title.add_child(_label("NAADAM", 56, RED, true))
-	title.add_child(_label("CHAOS", 56, Color("4f9bff"), true))
+	title.add_theme_constant_override("separation", 16)
+	title.add_child(_label("NAADAM", 56, INK, true))
+	title.add_child(_label("CHAOS", 56, RED, true))
 	v.add_child(title)
-	v.add_child(_label("Real Naadam rules, made into party games", 20, PAPER.darkened(0.15)))
+	v.add_child(_label("Real Naadam rules, made into party games", 20, MUTED))
 
 	# events: bökh is here, archery is a 3D web page, horse race is next
 	var ev := HBoxContainer.new()
 	ev.add_theme_constant_override("separation", 8)
-	ev.add_child(_chip("BÖKH", GOLD, Color.BLACK))
-	ev.add_child(_chip("ARCHERY", GOLD, Color.BLACK))
-	ev.add_child(_chip("HORSE RACE · soon", Color(1, 1, 1, 0.12), Color(1, 1, 1, 0.55)))
+	ev.add_child(_chip("BÖKH", INK, PAPER))
+	ev.add_child(_chip("ARCHERY", INK, PAPER))
+	ev.add_child(_chip("HORSE RACE · soon", CLEAR, MUTED, LINE))
 	v.add_child(ev)
 
 	# player names
@@ -115,7 +126,7 @@ func _build_main() -> Control:
 	for i in 2:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_child(_label("RED WRESTLER" if i == 0 else "BLUE (2 players)", 15, RED.lightened(0.3) if i == 0 else Color("6fb0ff")))
+		col.add_child(_label("RED WRESTLER" if i == 0 else "BLUE (2 players)", 16, RED if i == 0 else BLUE, true))
 		var le := LineEdit.new()
 		le.max_length = 12
 		le.placeholder_text = "Player %d" % (i + 1)
@@ -129,12 +140,12 @@ func _build_main() -> Control:
 
 	v.add_child(_spacer(2))
 	_button(v, "1 PLAYER vs CPU", RED, func(): _start(true))
-	_button(v, "2 PLAYERS", BLUE, func(): _start(false))
-	_button(v, "HOW TO PLAY", Color(1, 1, 1, 0.14), func(): show_panel("how"))
-	_button(v, "ARCHERY (SUR KHARVAA)", Color("8a5a12"), func(): HallApi.open_archery())
-	_button(v, "HALL OF TITLES", Color(1, 1, 1, 0.14), func(): HallApi.open_hall())
+	_button(v, "2 PLAYERS", CLEAR, func(): _start(false))
+	_button(v, "HOW TO PLAY", CLEAR, func(): show_panel("how"))
+	_button(v, "ARCHERY (SUR KHARVAA)", CLEAR, func(): HallApi.open_archery())
+	_button(v, "HALL OF TITLES", CLEAR, func(): HallApi.open_hall())
 	v.add_child(_spacer(0, true))
-	v.add_child(_label("Mouse, keyboard or gamepad  ·  Esc = pause in a match", 14, Color(1, 1, 1, 0.55)))
+	v.add_child(_label("Mouse, keyboard or gamepad  ·  Esc = pause in a match", 15, MUTED))
 	# typing a name and pressing Enter starts the 1 player game
 	for le in _name_boxes:
 		le.text_submitted.connect(func(_t): _start(true))
@@ -146,28 +157,31 @@ func _build_how() -> Control:
 	var root := _full_rect()
 	var panel := _center_panel(root, Vector2(820, 600))
 	var v := _vbox(panel, 12)
-	v.add_child(_label("HOW TO PLAY BÖKH", 40, GOLD, true))
+	v.add_child(_band())
+	v.add_child(_label("HOW TO PLAY BÖKH", 40, INK, true))
 	var rt := RichTextLabel.new()
 	rt.bbcode_enabled = true
 	rt.fit_content = true
 	rt.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rt.add_theme_font_size_override("normal_font_size", 19)
 	rt.add_theme_font_size_override("bold_font_size", 19)
-	rt.add_theme_color_override("default_color", PAPER)
-	rt.text = """[b][color=#f2b632]The real rule:[/color][/b] if your [b]knee, elbow or back[/b] touches the grass, you lose. [b]Palms are allowed![/b]
+	rt.add_theme_color_override("default_color", INK)
+	rt.add_theme_font_override("normal_font", BODY_FONT)
+	rt.add_theme_font_override("bold_font", BOLD_FONT)
+	rt.text = """[b][color=#b3262d]The real rule:[/color][/b] if your [b]knee, elbow or back[/b] touches the grass, you lose. [b]Palms are allowed![/b]
 First to 3 falls wins the match.
 
 • [b]PUSH[/b] your rival when you are close.
 • Tipping over? Press [b]PUSH[/b] again: your palms slam the grass. Recover = [b]PALM SAVE![/b]
 • [b]GRAB[/b] = take a grip. Hold it = locked grip. [b]GRAB + direction[/b] = a real technique (мэх).
-• See a [color=#f2b632]"!"[/color] over your head? He is attacking. [b]GRAB[/b] fast = counter (хариулт).
+• See a [color=#b3262d]"!"[/color] over your head? He is attacking. [b]GRAB[/b] fast = counter (хариулт).
 • The match loser is crowned [b]Bayan Khodood[/b] ("full stomach") and comes back heavier.
 
-[b][color=#ff8a7a]RED:[/color][/b]  WASD move · SPACE push · LEFT SHIFT grab
-[b][color=#8fb3ff]BLUE:[/color][/b]  arrows move · ENTER push · RIGHT SHIFT grab
+[b][color=#b3262d]RED:[/color][/b]  WASD move · SPACE push · LEFT SHIFT grab
+[b][color=#1f4e8c]BLUE:[/color][/b]  arrows move · ENTER push · RIGHT SHIFT grab
 [b]Gamepad:[/b]  stick move · A push · X grab · START pause"""
 	v.add_child(rt)
-	_button(v, "BACK", Color(1, 1, 1, 0.14), func(): show_panel("main"))
+	_button(v, "BACK", CLEAR, func(): show_panel("main"))
 	add_child(root)
 	return root
 
@@ -175,17 +189,18 @@ First to 3 falls wins the match.
 func _build_pause() -> Control:
 	var root := _full_rect()
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.45)
+	dim.color = Color(INK, 0.45)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	var panel := _center_panel(root, Vector2(440, 0))
-	var v := _vbox(panel, 14)
-	var t := _label("PAUSED", 44, GOLD, true)
+	var v := _vbox(panel, 16)
+	v.add_child(_band())
+	var t := _label("PAUSED", 44, INK, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	_button(v, "RESUME", RED, resume)
-	_button(v, "RESTART", Color(1, 1, 1, 0.14), func(): arena.restart_match())
-	_button(v, "MAIN MENU", Color(1, 1, 1, 0.14), func(): arena.back_to_menu())
+	_button(v, "RESTART", CLEAR, func(): arena.restart_match())
+	_button(v, "MAIN MENU", CLEAR, func(): arena.back_to_menu())
 	add_child(root)
 	return root
 
@@ -196,23 +211,49 @@ func _full_rect() -> Control:
 	var c := Control.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.theme = _theme
 	return c
 
 
-func _box(color: Color, radius := 18, border := Color(0, 0, 0, 0), bw := 0) -> StyleBoxFlat:
+## Fonts and input boxes for the whole menu.
+func _make_theme() -> Theme:
+	var t := Theme.new()
+	t.default_font = BODY_FONT
+	t.default_font_size = 20
+	t.set_color("font_color", "Label", INK)
+	t.set_font("font", "Button", BOLD_FONT)
+	var le_box := _box(Color.WHITE, 6, LINE, 2)
+	le_box.set_content_margin_all(8)
+	le_box.content_margin_left = 12
+	var le_focus := _box(Color.WHITE, 6, INK, 2)
+	le_focus.set_content_margin_all(8)
+	le_focus.content_margin_left = 12
+	t.set_stylebox("normal", "LineEdit", le_box)
+	t.set_stylebox("focus", "LineEdit", le_focus)
+	t.set_color("font_color", "LineEdit", INK)
+	t.set_color("font_placeholder_color", "LineEdit", MUTED)
+	t.set_color("caret_color", "LineEdit", INK)
+	t.set_color("selection_color", "LineEdit", Color(RED, 0.25))
+	return t
+
+
+func _box(color: Color, radius := 10, border := CLEAR, bw := 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = color
 	s.set_corner_radius_all(radius)
-	s.set_content_margin_all(22)
+	s.set_content_margin_all(24)
 	if bw > 0:
 		s.border_color = border
 		s.set_border_width_all(bw)
 	return s
 
 
-func _panel(parent: Control, color: Color) -> PanelContainer:
+func _panel(parent: Control) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", _box(color))
+	var s := _box(PAPER, 10, LINE, 1)
+	s.shadow_color = Color(INK, 0.25)
+	s.shadow_offset = Vector2(0, 6)    # hard drop shadow like felt on wood, no blur glow
+	p.add_theme_stylebox_override("panel", s)
 	parent.add_child(p)
 	return p
 
@@ -221,7 +262,7 @@ func _center_panel(parent: Control, min_size: Vector2) -> PanelContainer:
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(center)
-	var p := _panel(center, INK)
+	var p := _panel(center)
 	p.custom_minimum_size = min_size
 	return p
 
@@ -233,41 +274,65 @@ func _vbox(parent: Control, sep: int) -> VBoxContainer:
 	return v
 
 
-func _label(text: String, size: int, color: Color, outline := false) -> Label:
+## heading = true uses the Alegreya SC heading font.
+func _label(text: String, size: int, color: Color, heading := false) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	if outline:
-		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-		l.add_theme_constant_override("outline_size", maxi(4, size / 8))
+	if heading:
+		l.add_theme_font_override("font", HEAD_FONT)
 	return l
 
 
-func _chip(text: String, bg: Color, fg: Color) -> Control:
+## Red "alkhan khee" key pattern, the same band as on the web pages.
+func _band() -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.y = 12
+	c.draw.connect(func():
+		var x := 0.0
+		while x < c.size.x:
+			c.draw_polyline(PackedVector2Array([Vector2(x, 10), Vector2(x + 4, 10), Vector2(x + 4, 2),
+				Vector2(x + 12, 2), Vector2(x + 12, 7), Vector2(x + 8, 7), Vector2(x + 8, 5)]), RED, 2.0)
+			x += 16.0)
+	c.resized.connect(c.queue_redraw)
+	return c
+
+
+func _chip(text: String, bg: Color, fg: Color, border := CLEAR) -> Control:
 	var p := PanelContainer.new()
-	var s := _box(bg, 12)
-	s.set_content_margin_all(8)
-	s.content_margin_left = 14
-	s.content_margin_right = 14
+	var s := _box(bg, 4, border, 1 if border.a > 0 else 0)
+	s.set_content_margin_all(4)
+	s.content_margin_left = 12
+	s.content_margin_right = 12
 	p.add_theme_stylebox_override("panel", s)
-	p.add_child(_label(text, 16, fg))
+	var l := _label(text, 16, fg)
+	l.add_theme_font_override("font", BOLD_FONT)
+	p.add_child(l)
 	return p
 
 
+## color = RED for the one main action; CLEAR for an outlined button.
 func _button(parent: Control, text: String, color: Color, action: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size.y = 50
+	b.custom_minimum_size.y = 48
 	b.add_theme_font_size_override("font_size", 22)
-	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		b.add_theme_color_override(c, Color.WHITE)
-	b.add_theme_stylebox_override("normal", _box(color, 14))
-	b.add_theme_stylebox_override("hover", _box(color.lightened(0.15), 14))
-	b.add_theme_stylebox_override("pressed", _box(color.darkened(0.2), 14))
-	b.add_theme_stylebox_override("focus", _box(Color(0, 0, 0, 0), 14, GOLD, 4))
+	var main := color.a > 0
+	var fg := Color.WHITE if main else INK
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(c, fg)
+	if main:
+		b.add_theme_stylebox_override("normal", _box(color, 6))
+		b.add_theme_stylebox_override("hover", _box(RED_DK, 6))
+		b.add_theme_stylebox_override("pressed", _box(RED_DK.darkened(0.2), 6))
+	else:
+		b.add_theme_stylebox_override("normal", _box(CLEAR, 6, LINE, 2))
+		b.add_theme_stylebox_override("hover", _box(Color(LINE, 0.35), 6, INK, 2))
+		b.add_theme_stylebox_override("pressed", _box(Color(LINE, 0.6), 6, INK, 2))
+	b.add_theme_stylebox_override("focus", _box(CLEAR, 6, INK, 3))
 	for s in ["normal", "hover", "pressed"]:
-		b.get_theme_stylebox(s).set_content_margin_all(10)
+		b.get_theme_stylebox(s).set_content_margin_all(8)
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
