@@ -25,6 +25,15 @@ extends Node3D
 ## Survives pressing R: is Player 2 the computer?
 static var p2_cpu := false
 
+## Survives a scene reload: show the main menu when the scene starts?
+## R (rematch) turns it off, "Main menu" in the pause menu turns it on.
+static var show_menu := true
+
+## Names typed in the main menu ("" = Player 1 / Player 2).
+static var names := {"p1": "", "p2": ""}
+
+signal match_over(winner_name: String, title: String)
+
 ## Survives pressing R (scene reload): who got the "full stomach" blessing.
 static var blessed_player := ""
 
@@ -35,6 +44,7 @@ var _reset_cooldown := 0.0
 var _touch_timer := {"p1": 0.0, "p2": 0.0}
 var _round_over := false
 var _start := {}
+var in_menu := false                     ## main menu is showing: wrestlers dance, no bout
 
 
 func _ready() -> void:
@@ -54,17 +64,62 @@ func _ready() -> void:
 		Juice.squash(p.anim, -0.25, 0.6)   # puffs up: full stomach!
 		_show("%s has a FULL STOMACH (heavier)!  BÖKH!" % _name(p), 3.0)
 		blessed_player = ""
+	elif show_menu:
+		enter_menu()
 	else:
 		_show("BÖKH! Knee, elbow or back on the grass = you lose. Palms are OK!", 3.0)
 
 
+## Main menu over the live field: both wrestlers do the eagle dance, camera circles.
+func enter_menu() -> void:
+	in_menu = true
+	for p in [p1, p2]:
+		p.is_out = true
+		p.keep_upright = true
+		p.anim.play_win()
+	$UI.visible = false
+	$Camera3D.orbit = true
+
+
+## Called by the menu buttons.
+func start_match(vs_cpu: bool) -> void:
+	p2_cpu = vs_cpu
+	p2.is_cpu = vs_cpu
+	show_menu = false
+	in_menu = false
+	scores = {"p1": 0, "p2": 0}
+	$UI.visible = true
+	$Camera3D.orbit = false
+	_update_score()
+	_update_controls()
+	_reset_round()
+	_show("BÖKH! Knee, elbow or back on the grass = you lose. Palms are OK!", 3.0)
+
+
+## R / pause menu "Restart": new match, same players, no menu.
+func restart_match() -> void:
+	show_menu = false
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+## Pause menu "Main menu".
+func back_to_menu() -> void:
+	show_menu = true
+	blessed_player = ""
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
 func _physics_process(delta: float) -> void:
+	if in_menu:
+		return
 	if Input.is_action_just_pressed("open_hall"):
 		HallApi.open_hall()
 	if Input.is_action_just_pressed("open_archery"):
 		HallApi.open_archery()
 	if Input.is_action_just_pressed("restart"):
-		get_tree().reload_current_scene()
+		restart_match()
 		return
 	if Input.is_action_just_pressed("toggle_cpu"):
 		p2_cpu = not p2_cpu
@@ -177,7 +232,8 @@ func _crown(winner: RigidBody3D, loser: RigidBody3D, title: String) -> void:
 	Juice.pop_text("BAYAN KHODOOD!", loser.global_position + Vector3.UP * 1.8, Color.GOLD, 80)
 	Juice.confetti(loser.global_position + Vector3.UP * 1.5, 20)
 	blessed_player = loser.player_id
-	label.text += "\nPress R for a rematch (Bayan Khodood gets a full stomach)"
+	match_over.emit(_name(winner), title)
+	label.text += "\nR = rematch (Bayan Khodood gets a full stomach)   ·   Esc = menu"
 	_save_title(winner, title)
 
 
@@ -229,17 +285,22 @@ func _on_mekh(_attacker: RigidBody3D, _victim: RigidBody3D, _id: String, result:
 
 
 func _name(p: RigidBody3D) -> String:
+	if p.player_id == "p2" and p2_cpu:
+		return "CPU"
+	var n: String = names.get(p.player_id, "")
+	if n != "":
+		return n
 	return "Player 1" if p.player_id == "p1" else "Player 2"
 
 
 func _update_controls() -> void:
 	var p2_text := "P2: COMPUTER" if p2_cpu else "P2: arrows + ENTER push + RIGHT SHIFT grab"
-	controls_label.text = "P1: WASD + SPACE push + LEFT SHIFT grab    %s    C: P2 human/CPU    R: restart    H: Hall of Titles    T: archery\n" % p2_text \
+	controls_label.text = "P1: WASD + SPACE push + LEFT SHIFT grab    %s    R: restart    Esc: pause    H: Hall of Titles    T: archery\n" % p2_text \
 		+ "GRAB = take a grip.  With a grip: GRAB + direction = technique (мэх).  GRAB when he attacks = COUNTER.  Tipping? PUSH = palm save"
 
 
 func _update_score() -> void:
-	score_label.text = "P1 (red): %d    P2 (blue): %d" % [scores.p1, scores.p2]
+	score_label.text = "%s (red): %d    %s (blue): %d" % [_name(p1), scores.p1, _name(p2), scores.p2]
 
 
 func _show(text: String, seconds: float) -> void:

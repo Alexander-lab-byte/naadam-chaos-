@@ -33,12 +33,17 @@ func _ready() -> void:
 	_add_key("restart", KEY_R)
 	_add_key("open_hall", KEY_H)
 	_add_key("open_archery", KEY_T)
+	_add_key("pause", KEY_ESCAPE)
+	_add_key("pause", KEY_P)
+	var start := InputEventJoypadButton.new()
+	start.device = -1                     # any gamepad
+	start.button_index = JOY_BUTTON_START
+	InputMap.action_add_event("pause", start)
 
 
 func _add_key(action: String, key: Key) -> void:
-	if InputMap.has_action(action):
-		return
-	InputMap.add_action(action)
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
 	var ev := InputEventKey.new()
 	ev.physical_keycode = key
 	InputMap.action_add_event(action, ev)

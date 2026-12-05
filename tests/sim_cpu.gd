@@ -12,6 +12,7 @@ func _initialize() -> void:
 	var sc: PackedScene = load("res://scenes/main.tscn")
 	main = sc.instantiate()
 	main.get_script().set("p2_cpu", true)
+	main.get_script().set("show_menu", false)   # straight into the bout, no main menu
 	root.add_child(main)
 	await process_frame
 	main.p1.is_cpu = true

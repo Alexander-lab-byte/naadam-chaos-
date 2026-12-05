@@ -7,6 +7,13 @@ extends Camera3D
 @export var max_distance := 11.0
 @export var pitch_deg := 17.0            ## how steeply we look down
 @export var follow_speed := 3.0
+@export var orbit_radius := 9.0         ## main menu: slow circle around the field
+@export var orbit_height := 3.6
+@export var orbit_speed := 0.12          ## radians per second
+@export var orbit_aim_left := 2.4       ## look left of the middle (menu panel is on the left)
+
+var orbit := false                       ## set by arena.gd while the main menu shows
+var _angle := 0.0
 
 var _target := Vector3.ZERO
 
@@ -16,7 +23,21 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_update(delta, false)
+	if orbit:
+		_orbit(delta)
+	else:
+		_update(delta, false)
+
+
+func _orbit(delta: float) -> void:
+	_angle += orbit_speed * delta
+	var want := Vector3(sin(_angle) * orbit_radius, orbit_height, cos(_angle) * orbit_radius)
+	global_position = global_position.lerp(want, 1.0 - exp(-2.0 * delta))
+	# aim a bit LEFT of the middle, so the wrestlers sit on the right half of the
+	# screen (the menu panel covers the left half)
+	var right := Vector3(cos(_angle), 0.0, -sin(_angle))
+	_target = _target.lerp(Vector3.UP * 1.1 - right * orbit_aim_left, 1.0 - exp(-2.0 * delta))
+	look_at(_target, Vector3.UP)
 
 
 func _update(delta: float, snap: bool) -> void:
