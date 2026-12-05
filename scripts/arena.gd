@@ -59,6 +59,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if Input.is_action_just_pressed("open_hall"):
+		HallApi.open_hall()
+	if Input.is_action_just_pressed("open_archery"):
+		HallApi.open_archery()
 	if Input.is_action_just_pressed("restart"):
 		get_tree().reload_current_scene()
 		return
@@ -174,6 +178,37 @@ func _crown(winner: RigidBody3D, loser: RigidBody3D, title: String) -> void:
 	Juice.confetti(loser.global_position + Vector3.UP * 1.5, 20)
 	blessed_player = loser.player_id
 	label.text += "\nPress R for a rematch (Bayan Khodood gets a full stomach)"
+	_save_title(winner, title)
+
+
+## Saves the champion's title to the Hall of Titles (Express + MongoDB).
+func _save_title(winner: RigidBody3D, title: String) -> void:
+	if winner.is_cpu:
+		label.text += "\n(CPU wins are not saved in the Hall of Titles)"
+		return
+	label.text += "\nSaving title to the Hall of Titles..."
+	HallApi.submit(_name(winner), title, "bokh")
+	var res = await _wait_hall()
+	if res is Dictionary:
+		label.text = label.text.replace("Saving title to the Hall of Titles...",
+				"Saved in the Hall of Titles! (%s wins: %d)  Press H to see it" % [_name(winner), int(res.get("wins", 1))])
+	else:
+		label.text = label.text.replace("Saving title to the Hall of Titles...", "Hall of Titles is offline right now.")
+
+
+func _wait_hall():
+	var out := [null]
+	var ok := func(c): out[0] = c
+	var bad := func(_r): out[0] = false
+	HallApi.saved.connect(ok, CONNECT_ONE_SHOT)
+	HallApi.failed.connect(bad, CONNECT_ONE_SHOT)
+	var t := 0.0
+	while out[0] == null and t < 12.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	if HallApi.saved.is_connected(ok): HallApi.saved.disconnect(ok)
+	if HallApi.failed.is_connected(bad): HallApi.failed.disconnect(bad)
+	return out[0]
 
 
 func _reset_round() -> void:
@@ -199,7 +234,7 @@ func _name(p: RigidBody3D) -> String:
 
 func _update_controls() -> void:
 	var p2_text := "P2: COMPUTER" if p2_cpu else "P2: arrows + ENTER push + RIGHT SHIFT grab"
-	controls_label.text = "P1: WASD + SPACE push + LEFT SHIFT grab    %s    C: P2 human/CPU    R: restart\n" % p2_text \
+	controls_label.text = "P1: WASD + SPACE push + LEFT SHIFT grab    %s    C: P2 human/CPU    R: restart    H: Hall of Titles    T: archery\n" % p2_text \
 		+ "GRAB = take a grip.  With a grip: GRAB + direction = technique (мэх).  GRAB when he attacks = COUNTER.  Tipping? PUSH = palm save"
 
 

@@ -1,0 +1,16 @@
+{
+  "name": "naadam-chaos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Naadam Chaos: Hall of Titles API (Express + MongoDB) for the Godot web game",
+  "scripts": {
+    "dev": "node api/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongodb": "^6.12.0"
+  }
+}

@@ -31,6 +31,8 @@ func _ready() -> void:
 		device += 1
 	_add_key("toggle_cpu", KEY_C)
 	_add_key("restart", KEY_R)
+	_add_key("open_hall", KEY_H)
+	_add_key("open_archery", KEY_T)
 
 
 func _add_key(action: String, key: Key) -> void:

@@ -27,3 +27,5 @@ mono_crash.*.json
 # Local leftovers
 Claude outputs/
 *.blend1
+node_modules/
+.vercel

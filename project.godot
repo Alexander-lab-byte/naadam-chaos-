@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 InputSetup="*res://scripts/input_setup.gd"
 Juice="*res://scripts/juice.gd"
+HallApi="*res://scripts/hall_api.gd"
 
 [display]
 
