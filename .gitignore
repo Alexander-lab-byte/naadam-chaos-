@@ -29,3 +29,4 @@ Claude outputs/
 *.blend1
 node_modules/
 .vercel
+public/

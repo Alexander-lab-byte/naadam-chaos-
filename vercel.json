@@ -1,8 +1,8 @@
 {
   "framework": null,
-  "buildCommand": "echo 'web/ is the prebuilt Godot export'",
+  "buildCommand": "rm -rf public && cp -R web public && ls public",
   "installCommand": "npm install",
-  "outputDirectory": "web",
+  "outputDirectory": "public",
   "rewrites": [
     {
       "source": "/api/(.*)",
