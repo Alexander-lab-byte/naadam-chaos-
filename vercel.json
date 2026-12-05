@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "rm -rf public && cp -R web public && ls public",
+  "buildCommand": "ls -la && rm -rf public && cp -R site public && ls public",
   "installCommand": "npm install",
   "outputDirectory": "public",
   "rewrites": [
