@@ -1,15 +1,28 @@
 {
   "framework": null,
-  "buildCommand": "",
+  "buildCommand": "echo 'web/ is the prebuilt Godot export'",
   "installCommand": "npm install",
   "outputDirectory": "web",
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)\\.(wasm|pck)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
     }
-  ]
+  ],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 10
+    }
+  }
 }
