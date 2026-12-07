@@ -15,7 +15,8 @@ A goofy party game about Mongolian **Naadam**, made with **Godot 4.7** (GDScript
 | Player 2 (blue) | Arrow keys | Enter | Right Shift |
 | Gamepad 1 / 2 | Left stick | A | X |
 
-**C** = Player 2 human / computer. **R** = restart.
+**C** = Player 2 human / computer. **R** = restart. **Esc** (or P, or START) = pause menu.
+After a match: **H** = Hall of Titles, **T** = archery (both are also in the pause menu).
 
 **Real bökh rule:** you lose ONLY if your **knee, elbow or back** touches the grass. There is **no ring** and no ring-out:
 if you drift too far, the zasuul pushes you back, and if you wander far away he brings both wrestlers back to the middle.
@@ -104,8 +105,9 @@ See **[ANIMATIONS.md](ANIMATIONS.md)** – clip names, export steps, and how the
 `Model` node replaces the placeholder shapes automatically.
 
 ## Web version (playtest build)
-Open `web/index.html` in any browser (laptop or phone). It has **Bökh** and **Sur kharvaa (archery)**,
-1P vs CPU or 2P on one keyboard. See `web/README.md`.
+The game runs in the browser at https://naadam-chaos.vercel.app (files in `site/`, see `site/README.md`).
+Archery (`site/archery/`) and the Hall of Titles (`site/hall/`) are web pages on the same site.
+Phones: archery has touch buttons. Bökh does not yet, so it needs a keyboard or gamepad.
 
 ## Creative direction
 See **[CREATIVE_DIRECTION.md](CREATIVE_DIRECTION.md)** for the research, the big ideas, and the build order.
@@ -119,8 +121,8 @@ See **[CREATIVE_DIRECTION.md](CREATIVE_DIRECTION.md)** for the research, the big
 - [x] Naadam field v2: Blender terrain + mountains, 95k wind-blown grass blades, detailed gers, horsehair banners, cloth flags, 600+ animated crowd, larch forests, sky with clouds, eagles, smoke
 - [x] Animation system (placeholder animations, eagle dance, effects)
 - [x] Real character model v2 (chunky human, detailed costume) + 23 clips – see ANIMATIONS.md
-- [ ] Main menu
-- [x] Sur kharvaa (archery) – web version (`web/`), Godot port still to do
+- [x] Main menu + pause menu
+- [x] Sur kharvaa (archery) – web version (`site/archery/`), Godot port still to do
 - [ ] Morin uraldaan (horse racing) mini-game
 - [ ] Bonus: shagai
 

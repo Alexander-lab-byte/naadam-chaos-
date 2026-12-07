@@ -27,6 +27,8 @@ func load_main(menu: bool) -> Node:
 
 
 func _initialize() -> void:
+	await process_frame
+	root.get_node("HallApi").offline = true   # never write test champions into the real Hall
 	var main := await load_main(true)
 
 	# --- menu state ---
@@ -67,15 +69,34 @@ func _initialize() -> void:
 	await process_frame
 	check(not paused, "resume unpauses")
 
+	# --- pause really stops the bout: a round that ended must not restart behind the menu ---
+	main._end_round(main.p1, main.p2, "back")
+	check(main._round_over, "round is over after a fall")
+	paused = true
+	menu.show_panel("pause")
+	await create_timer(3.5).timeout       # longer than the 2.6 s between rounds
+	check(main._round_over, "next round waits while paused")
+	menu.resume()
+	await create_timer(3.0).timeout
+	check(not main._round_over, "next round starts after resume")
+	main.scores = {"p1": 0, "p2": 0}
+
+	# --- HUD is in the felt theme ---
+	check(not main.get_node("UI/Score").visible, "old white score label replaced by the felt chip")
+	check(menu._score_names[0].text == "BAT", "score chip shows the red name")
+
 	# --- crowning announces the champion (the title is saved by HallApi -> Express + MongoDB) ---
 	var got := []
 	main.match_over.connect(func(n, t): got.append(n))
-	main.p2.is_cpu = true                 # CPU-style win path: no network call in the test
 	main._crown(main.p1, main.p2, "Arslan (Lion), Leg-Thief")
 	await frames(90)                      # _crown waits 1.2 s before the loser struts
 	check(got == ["BAT"], "match_over fires with the champion's name")
+	check(main.match_done, "match is marked done")
+	check(main.label.text.contains("Hall of Titles is offline"), "save result shown (offline in tests)")
 
-	# --- R restarts without the menu ---
+	# --- R right after the crowning, while the title is still saving: no crash ---
+	main.match_done = false
+	main._save_title(main.p1, "Arslan (Lion)")
 	main.restart_match()
 	await frames(8)
 	check(current_scene != main and not current_scene.in_menu, "R / Restart skips the menu")
@@ -92,6 +113,14 @@ func _initialize() -> void:
 	menu.show_panel("how")
 	check(menu.panel_name() == "how", "how-to-play panel opens")
 	menu.show_panel("main")
+	# Enter in the BLUE name box = a friend is playing = 2 players
+	menu._name_boxes[1].text = "DORJ"
+	menu._name_boxes[1].text_submitted.emit("DORJ")
+	await frames(5)
+	check(not current_scene.in_menu and not current_scene.p2.is_cpu, "Enter in the blue name box starts 2 players")
+	current_scene.back_to_menu()
+	await frames(8)
+	menu = current_scene.get_node("MainMenu")
 	menu.press_button("2 players")
 	await frames(5)
 	check(not current_scene.in_menu and not current_scene.p2.is_cpu, "2 PLAYERS starts a human vs human match")

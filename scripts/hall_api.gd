@@ -10,6 +10,9 @@ signal failed(reason: String)
 
 const LIVE_SITE := "https://naadam-chaos.vercel.app"
 
+## Tests set this to true, so they never write fake champions into the real Hall.
+var offline := false
+
 
 func base_url() -> String:
 	if OS.has_feature("web"):
@@ -20,6 +23,9 @@ func base_url() -> String:
 
 
 func submit(player_name: String, title: String, event := "bokh") -> void:
+	if offline:
+		failed.emit.call_deferred("offline (test)")
+		return
 	var req := HTTPRequest.new()
 	req.timeout = 10.0
 	add_child(req)
@@ -40,9 +46,10 @@ func open_hall() -> void:
 		OS.shell_open(LIVE_SITE + "/hall/")
 
 
-func open_archery() -> void:
+## new_tab = true keeps the wrestling match open (used by the pause menu).
+func open_archery(new_tab := false) -> void:
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("window.location.href='/archery/'")
+		JavaScriptBridge.eval("window.open('/archery/','_blank')" if new_tab else "window.location.href='/archery/'")
 	else:
 		OS.shell_open(LIVE_SITE + "/archery/")
 

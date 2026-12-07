@@ -5,6 +5,8 @@ extends Node
 ## Everything here is made in code (Tweens + particles), so it works
 ## with the placeholder capsules AND with real Blender models later.
 
+const POP_FONT := preload("res://assets/fonts/AlegreyaSC-ExtraBold.ttf")
+
 var _shake_strength := 0.0
 var _shake_time := 0.0
 var _camera: Camera3D
@@ -71,8 +73,10 @@ func pop_text(text: String, pos: Vector3, color := Color.WHITE, size := 96) -> v
 		return
 	var l := Label3D.new()
 	l.text = text
+	l.font = POP_FONT
 	l.font_size = size
 	l.outline_size = 18
+	l.outline_modulate = Color("2a1d14")   # dark brown ink, same as the menu
 	l.modulate = color
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	l.no_depth_test = true
@@ -82,7 +86,7 @@ func pop_text(text: String, pos: Vector3, color := Color.WHITE, size := 96) -> v
 	l.scale = Vector3.ONE * 0.3
 	var t := l.create_tween()
 	t.tween_property(l, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	t.parallel().tween_property(l, "global_position", pos + Vector3.UP * 1.2, 1.2)
+	t.parallel().tween_property(l, "global_position", pos + Vector3.UP * 0.7, 1.2)
 	t.tween_property(l, "modulate:a", 0.0, 0.4)
 	t.tween_callback(l.queue_free)
 
