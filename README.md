@@ -109,6 +109,38 @@ The game runs in the browser at https://naadam-chaos.vercel.app (files in `site/
 Archery (`site/archery/`) and the Hall of Titles (`site/hall/`) are web pages on the same site.
 Phones: archery has touch buttons. Bökh does not yet, so it needs a keyboard or gamepad.
 
+## Backend (Express + MongoDB)
+`api/index.js` runs on Vercel as one serverless function. It needs `MONGODB_URI` (set in Vercel).
+
+| Route | What it does |
+|---|---|
+| `POST /api/matches` | the game sends every finished match: both players, every round (knee/elbow/back, which мэх, seconds). The server saves the match, the winner's title, both records and the live stats |
+| `GET /api/titles` | the Hall of Titles: champions with most wins, each with a rank |
+| `GET /api/champions/:name` | one champion: rank, wins and losses, favourite мэх, last matches |
+| `GET /api/stats` | live numbers: which мэх win most, how wrestlers fall, palm saves, archery hit rate |
+| `GET /api/matches` | the latest matches |
+| `POST /api/titles` | old route, still works for old game builds |
+
+**Ranks** grow with total wins, like the real state titles: Nachin (Falcon) 1 win → Khartsaga (Hawk) 3 →
+Zaan (Elephant) 6 → Arslan (Lion) 10 → Avarga (Titan) 20.
+
+**MongoDB design:** `champions` (one per name), `matches` (one per match), `stats` (one per event; every match adds
+to its counters with `$inc`, so the Hall reads all stats in one quick lookup instead of counting every match),
+`rate` (rate limits, deleted by a TTL index). The server checks every report: techniques and falls must be real
+ones, the rounds must add up to the score, names are cleaned, and nothing from the client becomes a field name.
+
+Tests (no MongoDB needed): `node tests/api_test.js` → `API OK`.
+
+## Graphics for the browser
+The website uses Godot's simpler WebGL renderer (no SSAO). To keep the game rich there:
+- **Ink outline + rim light on the wrestlers** (like the brown ink of the menus and the loading screen), so they pop
+  out of the busy field. Tune `outline_width` / `rim_strength` on the `Visual` node, or turn off `stylized`.
+- **Contact shadow** under each wrestler (a soft dark spot that follows him, smaller when he flies).
+- **Soft dust puffs, paper confetti, and a ground impact** (dust + grass bits + shock ring) when someone hits the grass: `Juice.impact()`.
+- **Golden afternoon light:** warmer sun, deeper blue sky, clearer air so the mountains keep their colour.
+
+Check the look without a GPU: `godot --rendering-method gl_compatibility -s res://tests/fx_shots.gd -- <out_dir>`.
+
 ## Creative direction
 See **[CREATIVE_DIRECTION.md](CREATIVE_DIRECTION.md)** for the research, the big ideas, and the build order.
 
@@ -123,6 +155,7 @@ See **[CREATIVE_DIRECTION.md](CREATIVE_DIRECTION.md)** for the research, the big
 - [x] Real character model v2 (chunky human, detailed costume) + 23 clips – see ANIMATIONS.md
 - [x] Main menu + pause menu
 - [x] Sur kharvaa (archery) – web version (`site/archery/`), Godot port still to do
+- [x] Backend v2: match history, live stats, ranks, champion pages (Express + MongoDB)
 - [ ] Morin uraldaan (horse racing) mini-game
 - [ ] Bonus: shagai
 

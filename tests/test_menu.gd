@@ -85,6 +85,22 @@ func _initialize() -> void:
 	check(not main.get_node("UI/Score").visible, "old white score label replaced by the felt chip")
 	check(menu._score_names[0].text == "BAT", "score chip shows the red name")
 
+	# --- match report for the backend (POST /api/matches): rounds agree with the score ---
+	main.rounds_log = [{"winner": "p1", "how": "back", "mekh": "achikh", "sec": 12},
+			{"winner": "p2", "how": "knee", "mekh": "", "sec": 8},
+			{"winner": "p1", "how": "elbow", "mekh": "", "sec": 9},
+			{"winner": "p1", "how": "back", "mekh": "khul_avakh", "sec": 15}]
+	main.scores = {"p1": 3, "p2": 1}
+	var rep: Dictionary = main.match_report(main.p1, main.p2, "Arslan (Lion)")
+	check(rep.event == "bokh" and rep.title == "Arslan (Lion)", "report: event and title")
+	check(rep.winner.name == "BAT" and rep.winner.score == 3 and rep.loser.score == 1, "report: both sides with scores")
+	check(rep.rounds.size() == 4 and rep.rounds[1].winner == "loser" and rep.rounds[0].mekh == "achikh",
+			"report: rounds told from the champion's side")
+	var won := 0
+	for r in rep.rounds:
+		won += 1 if r.winner == "winner" else 0
+	check(won == rep.winner.score and rep.rounds.size() - won == rep.loser.score, "report: rounds match the score (server checks this)")
+
 	# --- crowning announces the champion (the title is saved by HallApi -> Express + MongoDB) ---
 	var got := []
 	main.match_over.connect(func(n, t): got.append(n))
@@ -96,7 +112,7 @@ func _initialize() -> void:
 
 	# --- R right after the crowning, while the title is still saving: no crash ---
 	main.match_done = false
-	main._save_title(main.p1, "Arslan (Lion)")
+	main._save_title(main.p1, main.p2, "Arslan (Lion)")
 	main.restart_match()
 	await frames(8)
 	check(current_scene != main and not current_scene.in_menu, "R / Restart skips the menu")

@@ -1,11 +1,13 @@
 extends Node
-## Sends champions' titles to the Hall of Titles API (Express + MongoDB).
+## Talks to the game backend (Express + MongoDB, api/index.js).
 ## Autoload name: HallApi
-##   HallApi.submit("Anar", "ARSLAN (LION), THE GER-TOPPLER", "bokh")
-## On the website the API is on the same site (/api/titles).
+##   HallApi.report_match(report)   -> POST /api/matches (match, title, rank, stats)
+##   HallApi.submit("Anar", "ARSLAN (LION), THE GER-TOPPLER", "bokh")   -> old POST /api/titles
+## On the website the API is on the same site (/api/...).
 ## In the Godot editor it talks to the live site.
 
-signal saved(champion: Dictionary)
+signal saved(champion: Dictionary)       ## champion = the winner's Hall entry ({} for computer wins)
+signal match_saved(response: Dictionary) ## the whole server answer of POST /api/matches
 signal failed(reason: String)
 
 const LIVE_SITE := "https://naadam-chaos.vercel.app"
@@ -22,28 +24,41 @@ func base_url() -> String:
 	return LIVE_SITE
 
 
+## Sends a finished match (see arena.gd match_report()).
+func report_match(report: Dictionary) -> void:
+	_post("/api/matches", report, "match")
+
+
 func submit(player_name: String, title: String, event := "bokh") -> void:
+	_post("/api/titles", {"name": player_name, "title": title, "event": event}, "title")
+
+
+func _post(path: String, payload: Dictionary, kind: String) -> void:
 	if offline:
 		failed.emit.call_deferred("offline (test)")
 		return
 	var req := HTTPRequest.new()
 	req.timeout = 10.0
 	add_child(req)
-	req.request_completed.connect(_on_done.bind(req))
-	var body := JSON.stringify({"name": player_name, "title": title, "event": event})
-	var err := req.request(base_url() + "/api/titles",
-			["Content-Type: application/json"], HTTPClient.METHOD_POST, body)
+	req.request_completed.connect(_on_done.bind(req, kind))
+	var err := req.request(base_url() + path,
+			["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(payload))
 	if err != OK:
 		req.queue_free()
 		failed.emit("request error %d" % err)
 
 
 ## Opens the Hall of Titles web page (new tab on the web).
-func open_hall() -> void:
+## champion = a name: opens straight to that champion's page (rank, record, titles).
+func open_hall(champion := "") -> void:
+	var path := "/hall/"
+	if champion != "":
+		path += "?c=" + champion.uri_encode()
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("window.open('/hall/','_blank')")
+		# JSON.stringify makes a safe JavaScript string, whatever the name holds
+		JavaScriptBridge.eval("window.open(%s,'_blank')" % JSON.stringify(path))
 	else:
-		OS.shell_open(LIVE_SITE + "/hall/")
+		OS.shell_open(LIVE_SITE + path)
 
 
 ## new_tab = true keeps the wrestling match open (used by the pause menu).
@@ -54,10 +69,18 @@ func open_archery(new_tab := false) -> void:
 		OS.shell_open(LIVE_SITE + "/archery/")
 
 
-func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray, req: HTTPRequest) -> void:
+func _on_done(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray,
+		req: HTTPRequest, kind: String) -> void:
 	req.queue_free()
 	if result != HTTPRequest.RESULT_SUCCESS or code >= 300:
 		failed.emit("HTTP %d (result %d)" % [code, result])
 		return
 	var data = JSON.parse_string(body.get_string_from_utf8())
-	saved.emit(data if data is Dictionary else {})
+	if not data is Dictionary:
+		data = {}
+	if kind == "match":
+		match_saved.emit(data)
+		var champ = data.get("champion")
+		saved.emit(champ if champ is Dictionary else {})
+	else:
+		saved.emit(data)

@@ -9,6 +9,8 @@
 
 [sub_resource type="ShaderMaterial" id="SkyMat_1"]
 shader = ExtResource("5_sky")
+shader_parameter/top_color = Color(0.1, 0.28, 0.72, 1)
+shader_parameter/horizon_color = Color(0.74, 0.8, 0.9, 1)
 
 [sub_resource type="Sky" id="Sky_1"]
 sky_material = SubResource("SkyMat_1")
@@ -19,7 +21,7 @@ process_mode = 1
 background_mode = 2
 sky = SubResource("Sky_1")
 ambient_light_source = 3
-ambient_light_energy = 0.65
+ambient_light_energy = 0.55
 reflected_light_source = 2
 tonemap_mode = 2
 tonemap_exposure = 1.0
@@ -31,15 +33,15 @@ glow_enabled = true
 glow_intensity = 0.35
 glow_bloom = 0.06
 fog_enabled = true
-fog_light_color = Color(0.68, 0.78, 0.92, 1)
+fog_light_color = Color(0.86, 0.84, 0.86, 1)
 fog_light_energy = 1.0
 fog_sun_scatter = 0.15
-fog_density = 0.00055
-fog_aerial_perspective = 0.55
+fog_density = 0.00032
+fog_aerial_perspective = 0.3
 fog_sky_affect = 0.0
 adjustment_enabled = true
-adjustment_contrast = 1.05
-adjustment_saturation = 1.08
+adjustment_contrast = 1.1
+adjustment_saturation = 1.0
 
 [sub_resource type="BoxShape3D" id="GroundShape_1"]
 size = Vector3(40, 1, 40)
@@ -52,8 +54,8 @@ environment = SubResource("Env_1")
 
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=1643666457]
 transform = Transform3D(0.538, -0.438, 0.720, 0.000, 0.854, 0.520, -0.843, -0.280, 0.460, 0, 10, 0)
-light_color = Color(1, 0.94, 0.84, 1)
-light_energy = 1.35
+light_color = Color(1, 0.84, 0.64, 1)
+light_energy = 1.6
 shadow_enabled = true
 shadow_blur = 1.5
 directional_shadow_max_distance = 90.0
