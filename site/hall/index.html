@@ -68,7 +68,7 @@ nav a.alt,.btn.alt{background:transparent;color:var(--ink);border-color:var(--li
 .feed li{padding:9px 0;border-top:1px solid var(--line)}
 .feed li:first-child{border-top:0}
 .feed .what{font-weight:700}
-.feed .when{font-size:15px;color:var(--muted)}
+.feed .when,.bars .when{font-size:15px;color:var(--muted)}
 .red{color:var(--red)}
 /* profile */
 dialog{border:2px solid var(--ink);border-radius:10px;background:var(--paper);color:var(--ink);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px)}
@@ -163,11 +163,19 @@ function drawStats(s){
   const b=s.bokh||{},a=s.archery||{};
   if(!num(s.matches)){$('say').textContent='No matches yet. Play one and your throws and falls show up here.'}
   else{
-    let t=`Players have wrestled <b>${plural(num(b.matches),'match').replace('matchs','matches')}</b> here, <b>${plural(num(b.rounds),'round')}</b> in all.`;
-    if(num(b.palmSaves))t+=` <b>${plural(num(b.palmSaves),'fall')}</b> were stopped with a palm save.`;
-    if(num(b.avgRoundSec))t+=` A round lasts <b>${num(b.avgRoundSec)} seconds</b> on average.`;
+    let t='';
+    if(num(b.matches)){
+      t=`Players have wrestled <b>${plural(num(b.matches),'match').replace('matchs','matches')}</b> here, <b>${plural(num(b.rounds),'round')}</b> in all.`;
+      if(num(b.palmSaves))t+=` <b>${plural(num(b.palmSaves),'fall')}</b> ${num(b.palmSaves)===1?'was':'were'} stopped with a palm save.`;
+      if(num(b.avgRoundSec))t+=` A round lasts <b>${num(b.avgRoundSec)} seconds</b> on average.`;
+    }
     if(num(a.shots))t+=` Archers shot <b>${plural(num(a.shots),'arrow')}</b> and hit <b>${num(a.hitRate)}%</b> of them.`;
-    $('say').innerHTML=t;
+    $('say').innerHTML=t.trim();
+  }
+  if(!num(b.matches)){ // no bökh match yet: no empty charts, just say what will appear
+    $('mekh').innerHTML='<li class="when">The techniques that win show up after the first bökh match.</li>';
+    $('falls').innerHTML='<li class="when">Knee, elbow and back falls are counted from the first match.</li>';
+    return;
   }
   const mk=Array.isArray(b.mekh)?b.mekh:[];const top=Math.max(1,...mk.map(m=>num(m.count)));
   const plainWins=num(b.pushWins);
