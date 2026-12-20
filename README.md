@@ -138,8 +138,8 @@ Tests (no MongoDB needed): `node tests/api_test.js` → `API OK`.
 
 ## Mongolian ornaments (хээ угалз)
 
-- `site/ornaments/frame.svg`: a double-line frame whose corners roll into horn spirals (эвэр угалз). Used with CSS `border-image` (slice 40) on the start screen, the Hall's #1 champion card and the archery result card.
-- `site/ornaments/waves.svg`: a band of breaking waves (усан хээ) at the bottom of the Hall. In old Mongolian paintings water sits at the bottom and clouds at the top, so the red алхан хээ strip stays on top.
+- `site/ornaments/frame.svg`: a double-line frame whose corners roll into horn spirals (эвэр угалз). Used with CSS `border-image` (slice 40) on the start screen, the Hall's #1 champion card and the archery result card. The game menu draws the same frame in GDScript (`_draw_ugalz` in `scripts/main_menu.gd`).
+- `site/ornaments/waves.svg`: a band of breaking waves (усан хээ) at the bottom of the Hall, with the red алхан хээ strip on top.
 - Both are drawn by code (`tools/ornaments.py`: log spirals stroked as ribbons with a clear line inside), not traced from a book.
 - The start screen shows ᠨᠠᠭᠠᠳᠤᠮ (Naadam) in Mongol bichig, top to bottom, with a self-hosted subset of Noto Sans Mongolian (6 KB, OFL).
 
