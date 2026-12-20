@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hall of Titles · Naadam Chaos</title>
+<meta name="description" content="Naadam Chaos: a goofy 3D party game about Mongolian Naadam. Real bökh wrestling rules, Sur Kharvaa archery and a Hall of Titles that remembers every champion.">
+<meta name="theme-color" content="#2a1d14">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Naadam Chaos">
+<meta property="og:image" content="https://naadam-chaos.vercel.app/loading.jpg">
+<link rel="icon" type="image/png" href="/index.icon.png">
+<link rel="apple-touch-icon" href="/index.apple-touch-icon.png">
+<meta property="og:title" content="Hall of Titles · Naadam Chaos">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -13,19 +21,30 @@
 :root{--felt:#efe4cc;--paper:#faf4e6;--ink:#2a1d14;--muted:#6e5b48;--line:#d6c3a0;--red:#b3262d;--red-dk:#8a1c22;--blue:#1f4e8c;--ok:#3d6b3a;
  --band:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Cpath d='M0 10H4V2H12V7H8V5' fill='none' stroke='%23b3262d' stroke-width='2'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0}
+/* site bar: the same on every page */
+.sitebar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 16px;background:var(--ink);color:var(--paper)}
+.sitebar .brand{font-family:"Alegreya SC",serif;font-weight:800;font-size:22px;letter-spacing:.02em;color:var(--paper);text-decoration:none;white-space:nowrap}
+.sitebar .brand span{color:#e0464d}
+.sitebar nav{display:flex;gap:4px;flex-wrap:wrap;margin:0;justify-content:flex-end}
+.sitebar nav a{font:700 16px "Alegreya Sans",sans-serif;color:var(--paper);background:transparent;border:0;border-radius:6px;padding:8px 12px;min-height:40px;display:inline-flex;align-items:center;text-decoration:none}
+.sitebar nav a:hover{background:rgba(250,244,230,.12)}
+.sitebar nav a[aria-current="page"]{background:var(--paper);color:var(--ink)}
+.sitebar a:focus-visible{outline:3px solid #e8b62c;outline-offset:2px}
+@media(max-width:520px){.sitebar{flex-wrap:nowrap;padding:6px 10px}.sitebar .brand{font-size:19px}.sitebar nav{flex-wrap:nowrap;gap:2px}.sitebar nav a{padding:6px 8px;font-size:15px}.sitebar .xl{display:none}}
+
 body{margin:0;min-height:100vh;font:18px/1.5 "Alegreya Sans",system-ui,sans-serif;color:var(--ink);background:var(--felt)}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px 64px}
-.wrap::before{content:"";display:block;height:12px;margin:0 -16px 32px;background:var(--band) repeat-x}
+.wrap::before{content:"";display:block;height:12px;margin:0 -16px 28px;background:var(--band) repeat-x}
 header{text-align:center;margin-bottom:18px}
 h1{font-family:"Alegreya SC",serif;font-weight:800;font-size:clamp(34px,6vw,54px);line-height:1.05;margin:0;letter-spacing:.02em}
 h2{font-family:"Alegreya SC",serif;font-weight:800;font-size:28px;line-height:1.15;margin:0 0 12px}
 h3{font-family:"Alegreya SC",serif;font-weight:700;font-size:20px;margin:22px 0 8px}
 .lead{color:var(--muted);margin:8px auto 0;max-width:46ch}
-nav{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 8px}
-nav a,.btn{font:700 16px "Alegreya Sans",sans-serif;color:#fff;background:var(--red);border:2px solid var(--red);border-radius:6px;padding:8px 16px;min-height:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center}
-nav a:hover,.btn:hover{background:var(--red-dk);border-color:var(--red-dk)}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 8px}
+.cta a,.btn{font:700 16px "Alegreya Sans",sans-serif;color:#fff;background:var(--red);border:2px solid var(--red);border-radius:6px;padding:8px 16px;min-height:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center}
+.cta a:hover,.btn:hover{background:var(--red-dk);border-color:var(--red-dk)}
 a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-nav a.alt,.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+.cta a.alt,.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}
 .btn.alt:hover{border-color:var(--ink);background:transparent}
 .btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .status{text-align:center;font-size:15px;color:var(--muted);margin:6px 0 22px}
@@ -91,13 +110,14 @@ footer{text-align:center;font-size:14px;color:var(--muted);margin-top:30px}
 </style>
 </head>
 <body>
+<header class="sitebar"><a class="brand" href="/">Naadam <span>Chaos</span></a><nav aria-label="Site"><a href="/">Bökh<span class="xl"> (wrestling)</span></a><a href="/archery/">Archery</a><a href="/hall/" aria-current="page">Hall<span class="xl"> of Titles</span></a></nav></header>
 <div class="wrap">
 <header>
   <h1>Hall of Titles</h1>
   <p class="lead">Every champion's title, saved forever. Win more and your rank grows, from Nachin (Falcon) to Avarga (Titan).</p>
-  <nav>
-    <a href="/">Play Bökh (wrestling)</a>
-    <a class="alt" href="/archery/">Play Sur Kharvaa (archery)</a>
+  <nav class="cta">
+    <a href="/">Wrestle for a title</a>
+    <a class="alt" href="/archery/">Shoot for a title</a>
   </nav>
 </header>
 <p class="status" id="status" role="status">Connecting to the Hall…</p>

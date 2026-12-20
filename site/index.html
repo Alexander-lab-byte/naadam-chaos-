@@ -4,6 +4,12 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>Naadam Chaos</title>
+<meta name="description" content="Naadam Chaos: a goofy 3D party game about Mongolian Naadam. Real bökh wrestling rules, Sur Kharvaa archery and a Hall of Titles that remembers every champion.">
+<meta name="theme-color" content="#2a1d14">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Naadam Chaos">
+<meta property="og:image" content="https://naadam-chaos.vercel.app/loading.jpg">
+<meta property="og:title" content="Naadam Chaos · Mongolian wrestling party game">
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -94,7 +100,7 @@ body {
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 <style>/* Loading screen: Anar's ink Naadam picture. The bar frame is drawn in the picture;
    #ink-track sits exactly inside it (numbers are pixel positions in the 1672x941 picture) and fills with ink. */
-@property --p{syntax:"<percentage>";inherits:true;initial-value:0%}body,#status{background:#2a1d14}#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh * 1672 / 941));aspect-ratio:1672/941}#stage #status-splash{position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:fill}#ink-track{position:absolute;left:calc(347 / 1672 * 100%);top:calc(857 / 941 * 100%);width:calc(1001 / 1672 * 100%);height:calc(24 / 941 * 100%);clip-path:polygon(0 0,98.6% 0,100% 50%,98.6% 100%,0 100%)}#ink-fill{position:absolute;inset:0;background:url(ink-bar.jpg) left/100% 100%;clip-path:inset(0 calc(100% - var(--p)) 0 0);transition:--p .4s ease-out}#ink-fill.wait{animation:inkwait 1.6s ease-in-out infinite alternate}@keyframes inkwait{from{--p:4%}to{--p:14%}}#status-progress{opacity:0;pointer-events:none}#status-notice{background:#faf4e6;border-color:#d6c3a0;color:#2a1d14;font-family:"Alegreya Sans",system-ui,sans-serif}@media (prefers-reduced-motion:reduce){#ink-fill{transition:none}#ink-fill.wait{animation:none;--p:8%}}</style>
+@property --p{syntax:"<percentage>";inherits:true;initial-value:0%}body,#status{background:#2a1d14}#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh * 1672 / 941));aspect-ratio:1672/941}#stage #status-splash{position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:fill}#ink-track{position:absolute;left:calc(347 / 1672 * 100%);top:calc(857 / 941 * 100%);width:calc(1001 / 1672 * 100%);height:calc(24 / 941 * 100%);clip-path:polygon(0 0,98.6% 0,100% 50%,98.6% 100%,0 100%)}#ink-fill{position:absolute;inset:0;background:url(ink-bar.jpg) left/100% 100%;clip-path:inset(0 calc(100% - var(--p)) 0 0);transition:--p .4s ease-out}#ink-fill.wait{animation:inkwait 1.6s ease-in-out infinite alternate}@keyframes inkwait{from{--p:4%}to{--p:14%}}#status-progress{opacity:0;pointer-events:none}#status-notice{background:#faf4e6;border-color:#d6c3a0;color:#2a1d14;font-family:"Alegreya Sans",system-ui,sans-serif}#wait-links{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100vw - 24px);background:#faf4e6;color:#2a1d14;border:1px solid #d6c3a0;border-radius:8px;padding:6px 14px;font:500 15px/1.4 system-ui,sans-serif;text-align:center;z-index:2}#wait-links a{color:#b3262d;font-weight:700}#wait-links a:focus-visible{outline:3px solid #2a1d14;outline-offset:2px}@media (prefers-reduced-motion:reduce){#ink-fill{transition:none}#ink-fill.wait{animation:none;--p:8%}}</style>
 	</head>
 	<body>
 		<canvas id="canvas">
@@ -109,11 +115,12 @@ body {
 			<div id="stage"><img id="status-splash" src="loading.jpg" alt="Naadam Chaos: wrestlers, horses and archers at Naadam"><div id="ink-track" aria-hidden="true"><div id="ink-fill" class="wait"></div></div></div>
 			<progress id="status-progress"></progress>
 			<div id="status-notice"></div>
+			<div id="wait-links">Loading the 3D Naadam field (about 47 MB). While you wait, try <a href="/archery/">archery</a> or see the <a href="/hall/">Hall of Titles</a>.</div>
 		</div>
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7136660,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7140232,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
