@@ -125,6 +125,7 @@ func _build_main() -> Control:
 	var panel := _panel(root)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE, 40)
 	panel.custom_minimum_size.x = 500
+	_add_ugalz_frame(panel)
 	var v := _vbox(panel, 8)
 	v.add_child(_band())
 
@@ -399,6 +400,74 @@ func _label(text: String, size: int, color: Color, heading := false) -> Label:
 	if heading:
 		l.add_theme_font_override("font", HEAD_FONT)
 	return l
+
+
+## Gold хээ угалз frame, the same drawing as /ornaments/frame.svg on the website:
+## a double-line border whose corners roll into horn spirals (эвэр угалз).
+## Drawn under the panel's children, so it never covers a button.
+const UGALZ_SCALE := 0.8    # 1 frame unit = 0.8 px (the corner box is 40 units)
+
+func _add_ugalz_frame(panel: PanelContainer) -> void:
+	panel.get_theme_stylebox("panel").set_content_margin_all(30)   # keep text clear of the corner spirals
+	panel.draw.connect(func(): _draw_ugalz(panel))
+	panel.resized.connect(panel.queue_redraw)
+
+
+static func _spiral(cx: float, cy: float, r0: float, th0: float, dth: float, k: float, steps := 70) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in steps + 1:
+		var t := dth * i / steps
+		var r := r0 * exp(-k * deg_to_rad(absf(t)))
+		var a := deg_to_rad(th0 + t)
+		pts.append(Vector2(cx + r * cos(a), cy + r * sin(a)))
+	return pts
+
+
+## Top-left corner in a 40x40 unit box: [points, end_is_closed].
+static func _ugalz_corner() -> Array:
+	var e := 7.0
+	var r0 := 14.0
+	var k := 0.2
+	var cx := e + r0 * exp(-k * PI / 2)
+	var cy := e + r0
+	var top := PackedVector2Array([Vector2(40, e), Vector2(cx, e)])
+	top.append_array(_spiral(cx, cy, r0, -90, -470, k).slice(1))
+	var left := PackedVector2Array([Vector2(e, 40), Vector2(e, cy)])
+	var horn := PackedVector2Array([Vector2(31, e)])
+	horn.append_array(_spiral(31, e + 6.2, 6.2, -90, 300, 0.33, 40).slice(1))
+	return [[top, true], [left, false], [horn, true]]
+
+
+## Cut `n` units off the end of a line (closes the ribbon's end, like an outlined brush stroke).
+static func _trim_end(pts: PackedVector2Array, n: float) -> PackedVector2Array:
+	var out := pts.duplicate()
+	while out.size() > 2 and n > 0.0:
+		n -= out[out.size() - 1].distance_to(out[out.size() - 2])
+		out.remove_at(out.size() - 1)
+	return out
+
+
+func _draw_ugalz(c: Control) -> void:
+	var s := UGALZ_SCALE
+	var w := c.size.x
+	var h := c.size.y
+	var lines: Array = []    # [points in px, closed end]
+	for corner in _ugalz_corner():
+		for flip in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+			var p := PackedVector2Array()
+			for q in corner[0]:
+				p.append(Vector2(w - q.x * s if flip.x > 0 else q.x * s, h - q.y * s if flip.y > 0 else q.y * s))
+			lines.append([p, corner[1]])
+	var e := 7.0 * s
+	var m := 40.0 * s
+	for edge in [[Vector2(m, e), Vector2(w - m, e)], [Vector2(m, h - e), Vector2(w - m, h - e)],
+			[Vector2(e, m), Vector2(e, h - m)], [Vector2(w - e, m), Vector2(w - e, h - m)]]:
+		lines.append([PackedVector2Array(edge), false])
+	for l in lines:    # the gold ribbon ...
+		c.draw_polyline(l[0], GOLD, 5.0 * s, true)
+	var cut := Color(PAPER, 1.0)
+	for l in lines:    # ... with a clear line down its middle
+		c.draw_polyline(_trim_end(l[0], 2.6) if l[1] else l[0], cut, 1.7 * s, true)
 
 
 ## Red "alkhan khee" key pattern, the same band as on the web pages.
