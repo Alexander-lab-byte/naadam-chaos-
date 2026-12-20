@@ -513,11 +513,11 @@ function endRound(){phase='card';if(document.pointerLockElement)document.exitPoi
  $('rcT').textContent=`Round ${round+1} done · ${DIST[round]} m`;$('rcS').textContent=`${scoreYou} — ${scoreRiv}`;
  $('rcN').textContent=round<2?`Next: ${DIST[round+1]} m. The wind gets stronger.`:'Last round done. Time for titles!';$('rcB').textContent=round<2?'Next round':'See results';$('rcard').classList.remove('hide')}
 function endMatch(){phase='end';const youWin=scoreYou>scoreRiv,tie=scoreYou===scoreRiv,total=(nYou*10)||1,pct=scoreYou/total;
- let rank=pct>=.75?'УЛСЫН МЭРГЭН (STATE MARKSMAN)':pct>=.5?'МЭРГЭН (MARKSMAN)':pct>=.25?'TICKLER OF THE SUR':'FRIEND OF THE GRASS';
- const ph=[];if(stats.red>=2)ph.push('WHOSE ARROWS FIND THE RED SUR');if(stats.skips)ph.push('WHO MAKES ARROWS DANCE ON THE GROUND');
- if(stats.windHits>=2)ph.push('WHO READS THE WIND');if(stats.hats)ph.push("COLLECTOR OF JUDGES' HATS");if(stats.bonks)ph.push('TERROR OF THE UUKHAI JUDGES');
- if(stats.perfects>=3)ph.push('WHOSE BOWSTRING SINGS');if(stats.bestStreak>=4)ph.push('WHO NEVER MISSES');
- if(!stats.bonks&&!stats.hats&&stats.hits)ph.push('BELOVED BY THE JUDGES');if(!stats.hits)ph.push('WHO WILL WIN NEXT YEAR');
+ let rank=pct>=.75?'Улсын Мэргэн (State Marksman)':pct>=.5?'Мэргэн (Marksman)':pct>=.25?'Tickler of the Sur':'Friend of the Grass';
+ const ph=[];if(stats.red>=2)ph.push('Whose Arrows Find the Red Sur');if(stats.skips)ph.push('Who Makes Arrows Dance on the Ground');
+ if(stats.windHits>=2)ph.push('Who Reads the Wind');if(stats.hats)ph.push("Collector of Judges' Hats");if(stats.bonks)ph.push('Terror of the Uukhai Judges');
+ if(stats.perfects>=3)ph.push('Whose Bowstring Sings');if(stats.bestStreak>=4)ph.push('Who Never Misses');
+ if(!stats.bonks&&!stats.hats&&stats.hits)ph.push('Beloved by the Judges');if(!stats.hits)ph.push('Who Will Win Next Year');
  $('eTitle').textContent=[rank,...ph.slice(0,2)].join(', ')+'!';$('eS').textContent=`${scoreYou} — ${scoreRiv}`;
  $('eT').textContent=tie?'A draw!':youWin?'You win!':'Бат wins!';
  bkYou=!youWin&&!tie;bkRiv=youWin;

@@ -145,6 +145,10 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--gold
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Old archery titles were saved in CAPITALS: show every title in the same calm case.
+const SMALL=new Set(['of','the','on','a','an','and','in','to','by','at','for']);
+const nice=t=>{t=String(t==null?'':t);if(/[a-zа-яёөү]/.test(t))return t;
+  return t.toLowerCase().replace(/[\p{L}][\p{L}'’-]*/gu,(w,i)=>i>0&&SMALL.has(w)?w:w.split('-').map(x=>x?x[0].toUpperCase()+x.slice(1):x).join('-'))};
 const num=v=>Number.isFinite(Number(v))?Number(v):0;
 const EV={bokh:'Bökh',archery:'Archery',horse:'Horse race'};
 const evName=e=>EV[e]||'Bökh';
@@ -169,7 +173,7 @@ function drawChampions(list){
       <span class="pos">${i+1}</span>
       <span class="who"><span class="name">${esc(c.name)}</span>${badge(c.rank)}</span>
       <span class="wins">${plural(wins,'win')}${losses?`<small>${plural(losses,'loss').replace('losss','losses')}</small>`:''}</span>
-      ${first.title?`<span class="title"><span class="tag ${evClass(first.event)}">${evName(first.event)}</span>${esc(first.title)}</span>`:''}</button>`}).join('');
+      ${first.title?`<span class="title"><span class="tag ${evClass(first.event)}">${evName(first.event)}</span>${esc(nice(first.title))}</span>`:''}</button>`}).join('');
 }
 
 function drawStats(s){
@@ -244,7 +248,7 @@ async function openProfile(name){
       <ul class="bars" style="margin-top:12px">${bar(nx?`Next: ${nx.label}`:'Top rank reached','',nx?`${plural(need,'win')} to go`:'Avarga',prog)}</ul>
       <p><b>${plural(wins,'win')}</b>, <b>${losses} ${losses===1?'loss':'losses'}</b>${c.firstWin?`. First win ${esc(new Date(c.firstWin).toLocaleDateString('en',{year:'numeric',month:'short',day:'numeric'}))}`:''}.</p>
       ${fav?`<p>Wins most with <b>${esc(fav.mn)}</b> (${esc(fav.en)}), ${plural(num(fav.count),'time')}.</p>`:''}
-      ${titles.length?`<h3>Titles</h3><ol>${titles.map(t=>`<li><span class="tag ${evClass(t.event)}">${evName(t.event)}</span><i>${esc(t.title)}</i></li>`).join('')}</ol>`:''}
+      ${titles.length?`<h3>Titles</h3><ol>${titles.map(t=>`<li><span class="tag ${evClass(t.event)}">${evName(t.event)}</span><i>${esc(nice(t.title))}</i></li>`).join('')}</ol>`:''}
       ${recent.length?`<h3>Last matches</h3><ul>${recent.map(m=>{const o=m.won?m.loser:m.winner;const me=m.won?m.winner:m.loser;
         return `<li>${m.won?'Beat':'<span class="red">Lost to</span>'} ${esc((o||{}).name)} ${num((me||{}).score)}–${num((o||{}).score)}, ${evName(m.event)}, ${ago(m.at)}</li>`}).join('')}</ul>`:''}`;
   }catch(e){$('pf').innerHTML=`<div class="pf-head"><h2 id="pfName">${esc(name)}</h2><button class="close" id="pfClose" aria-label="Close">×</button></div><p>This champion's page can't load right now. Try again in a moment.</p>`}
