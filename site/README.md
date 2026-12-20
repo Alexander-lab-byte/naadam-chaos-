@@ -1,17 +1,25 @@
-# Naadam Chaos — web build
+# Naadam Chaos — website
 
-This folder is the **3D Godot game exported for the browser**. Vercel serves it at
-https://naadam-chaos.vercel.app (see `vercel.json` in the repo root: it copies `site/` to `public/`).
+Vercel serves this folder at https://naadam-chaos.vercel.app (see `vercel.json` in the repo root: it copies `site/` to `public/`).
 
-Do not edit the Godot files by hand. Only `index.html` (loading screen), `archery/` and `hall/` are hand-made.
+| Path | What it is |
+|---|---|
+| `/` (`index.html`) | the start screen: pick Bökh, Archery or the Hall. Live ticker from the API, fast mode switch |
+| `/bokh/` | the **3D Godot wrestling game** exported for the browser (`?fast=1` = less grass and crowd) |
+| `/archery/` | Sur Kharvaa, 3D archery in three.js |
+| `/hall/` | Hall of Titles: champions, ranks, live stats (Express + MongoDB API in `api/`) |
+
+Do not edit the Godot files by hand. Only `bokh/index.html` (loading screen), `index.html`, `archery/` and `hall/` are hand-made.
+All pages share one palette, "Naadam sunset": night `#160c08`, ember `#24140e`, cream `#fff3de`,
+crimson `#e0303b`, saffron `#ffb400`, flame `#ff6a1a` (the game menus in `scripts/main_menu.gd` use the same).
 
 ## Update the website
 
-1. `index.html` has our own loading screen, so do NOT export the whole project over it.
+1. `bokh/index.html` has our own loading screen, so do NOT export the whole project over it.
    Export only the game data:
-   `godot --headless --export-pack "Web" site/index.pck`
-   then put the new size of `index.pck` into `"fileSizes"` in `site/index.html` (the loading bar uses it).
-   (A full export is only needed for a new Godot version. Then copy the loading screen back into `index.html`.)
+   `godot --headless --export-pack "Web" site/bokh/index.pck`
+   then put the new size of `index.pck` into `"fileSizes"` in `site/bokh/index.html` (the loading bar uses it).
+   (A full export is only needed for a new Godot version. Then copy the loading screen back into `bokh/index.html`.)
 2. Commit and push. Vercel updates the site by itself in about a minute.
 
 ## Notes

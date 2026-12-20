@@ -109,8 +109,9 @@ See **[ANIMATIONS.md](ANIMATIONS.md)** – clip names, export steps, and how the
 `Model` node replaces the placeholder shapes automatically.
 
 ## Web version (playtest build)
-The game runs in the browser at https://naadam-chaos.vercel.app (files in `site/`, see `site/README.md`).
-Archery (`site/archery/`) and the Hall of Titles (`site/hall/`) are web pages on the same site.
+https://naadam-chaos.vercel.app opens on a **start screen** (pick an event). The wrestling game is at `/bokh/`
+(`/bokh/?fast=1` = fast mode for slow computers), archery at `/archery/`, the Hall of Titles at `/hall/`.
+Files are in `site/`, see `site/README.md`.
 Phones: archery has touch buttons. Bökh does not yet, so it needs a keyboard or gamepad.
 
 ## Backend (Express + MongoDB)

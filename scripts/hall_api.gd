@@ -65,6 +65,14 @@ func open_hall(champion := "") -> void:
 		OS.shell_open(LIVE_SITE + path)
 
 
+## The website's start screen (all events).
+func open_home() -> void:
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.location.href='/'")
+	else:
+		OS.shell_open(LIVE_SITE + "/")
+
+
 ## new_tab = true keeps the wrestling match open (used by the pause menu).
 func open_archery(new_tab := false) -> void:
 	if OS.has_feature("web"):

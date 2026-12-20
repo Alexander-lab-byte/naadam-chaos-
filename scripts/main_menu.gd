@@ -6,15 +6,19 @@ extends CanvasLayer
 ## HALL OF TITLES and ARCHERY open the web pages (Express + MongoDB hall, 3D archery) through HallApi.
 ## Works with mouse, keyboard (arrows + Enter) and gamepad (stick + A).
 
-# Theme "Steppe felt" (same as /hall/ and /archery/): cream felt + dark brown ink,
-# Mongolian red is the only bright accent. Fonts: Alegreya SC (headings) + Alegreya Sans.
-const RED := Color("b3262d")             # the one bright accent
-const RED_DK := Color("8a1c22")
-const BLUE := Color("1f4e8c")            # only for the blue wrestler's name
-const PAPER := Color("faf4e6")           # panel background
-const INK := Color("2a1d14")             # text
-const MUTED := Color("6e5b48")
-const LINE := Color("d6c3a0")
+# Theme "Naadam sunset" (same tokens as the website: /, /hall/, /archery/): warm night
+# panels, cream text, crimson for the main action, saffron for highlights.
+# Fonts: Alegreya SC (headings) + Alegreya Sans.
+const RED := Color("e0303b")             # the main action
+const RED_DK := Color("b5202b")
+const GOLD := Color("ffb400")            # highlights, focus
+const BLUE := Color("5b8ff0")            # only for the blue wrestler's name
+const NIGHT := Color("160c08")
+const PAPER := Color(0.086, 0.047, 0.031, 0.93)   # panel background (warm night)
+const INK := Color("fff3de")             # text (cream)
+const MUTED := Color("d6bea0")
+const LINE := Color("6b4630")
+const FIELD := Color("2a1810")           # text boxes
 const CLEAR := Color(0, 0, 0, 0)
 const HEAD_FONT := preload("res://assets/fonts/AlegreyaSC-ExtraBold.ttf")
 const BODY_FONT := preload("res://assets/fonts/AlegreyaSans-Medium.ttf")
@@ -126,8 +130,8 @@ func _build_main() -> Control:
 
 	var title := HBoxContainer.new()
 	title.add_theme_constant_override("separation", 16)
-	title.add_child(_label("NAADAM", 56, INK, true))
-	title.add_child(_label("CHAOS", 56, RED, true))
+	title.add_child(_label("NAADAM", 60, INK, true))
+	title.add_child(_label("CHAOS", 60, GOLD, true))
 	v.add_child(title)
 	v.add_child(_label("Mongolian wrestling. Knee on the grass = you lose.", 20, MUTED))
 
@@ -164,6 +168,8 @@ func _build_main() -> Control:
 	_button(v, "How to play", CLEAR, func(): show_panel("how"))
 	_button(v, "Archery (Sur Kharvaa)", CLEAR, func(): HallApi.open_archery())
 	_button(v, "Hall of Titles", CLEAR, func(): HallApi.open_hall())
+	if OS.has_feature("web"):
+		_button(v, "All events (home)", CLEAR, func(): HallApi.open_home())
 	v.add_child(_spacer(0, true))
 	v.add_child(_label("Mouse, keyboard or gamepad  ·  Esc = pause in a match", 15, MUTED))
 	# Enter in the red box = 1 player game. Enter in the blue box = 2 players
@@ -188,18 +194,18 @@ func _build_how() -> Control:
 	rt.add_theme_color_override("default_color", INK)
 	rt.add_theme_font_override("normal_font", BODY_FONT)
 	rt.add_theme_font_override("bold_font", BOLD_FONT)
-	rt.text = """[b][color=#b3262d]The real rule:[/color][/b] if your [b]knee, elbow or back[/b] touches the grass, you lose. [b]Palms are allowed![/b]
+	rt.text = """[b][color=#ffb400]The real rule:[/color][/b] if your [b]knee, elbow or back[/b] touches the grass, you lose. [b]Palms are allowed![/b]
 First to 3 falls wins the match.
 
 • [b]PUSH[/b] your rival when you are close.
 • Tipping over? Press [b]PUSH[/b] again: your palms slam the grass. Recover = [b]PALM SAVE![/b]
 • [b]GRAB[/b] = take a grip. Hold it = locked grip. [b]GRAB + direction[/b] = a real technique (мэх).
-• See a [color=#b3262d]"!"[/color] over your head? He is attacking. [b]GRAB[/b] fast = counter (хариулт).
+• See a [color=#ffb400]"!"[/color] over your head? He is attacking. [b]GRAB[/b] fast = counter (хариулт).
 • Moves need time to come back. The ring under you shows it: [b]left = PUSH[/b], [b]right = GRAB[/b]. Mashing = [b]TOO EAGER![/b] (you wait longer).
 • The match loser is crowned [b]Bayan Khodood[/b] ("full stomach") and comes back heavier.
 
-[b][color=#b3262d]RED:[/color][/b]  WASD move · SPACE push · LEFT SHIFT grab
-[b][color=#1f4e8c]BLUE:[/color][/b]  arrows move · ENTER push · RIGHT SHIFT grab
+[b][color=#ff5a63]RED:[/color][/b]  WASD move · SPACE push · LEFT SHIFT grab
+[b][color=#5b8ff0]BLUE:[/color][/b]  arrows move · ENTER push · RIGHT SHIFT grab
 [b]Gamepad:[/b]  stick move · A push · X grab · START pause"""
 	v.add_child(rt)
 	_button(v, "Back", CLEAR, func(): show_panel("main"))
@@ -210,7 +216,7 @@ First to 3 falls wins the match.
 func _build_pause() -> Control:
 	var root := _full_rect()
 	var dim := ColorRect.new()
-	dim.color = Color(INK, 0.45)
+	dim.color = Color(NIGHT, 0.55)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
 	var panel := _center_panel(root, Vector2(440, 0))
@@ -290,7 +296,7 @@ func _hud_panel(parent: Node, alpha: float) -> PanelContainer:
 	s.set_content_margin_all(10)
 	s.content_margin_left = 18
 	s.content_margin_right = 18
-	s.shadow_color = Color(INK, 0.25)
+	s.shadow_color = Color(NIGHT, 0.5)
 	s.shadow_offset = Vector2(0, 4)
 	p.add_theme_stylebox_override("panel", s)
 	p.theme = _theme
@@ -339,10 +345,10 @@ func _make_theme() -> Theme:
 	t.default_font_size = 20
 	t.set_color("font_color", "Label", INK)
 	t.set_font("font", "Button", BOLD_FONT)
-	var le_box := _box(Color.WHITE, 6, LINE, 2)
+	var le_box := _box(FIELD, 6, LINE, 2)
 	le_box.set_content_margin_all(8)
 	le_box.content_margin_left = 12
-	var le_focus := _box(Color.WHITE, 6, INK, 2)
+	var le_focus := _box(FIELD, 6, GOLD, 2)
 	le_focus.set_content_margin_all(8)
 	le_focus.content_margin_left = 12
 	t.set_stylebox("normal", "LineEdit", le_box)
@@ -350,7 +356,7 @@ func _make_theme() -> Theme:
 	t.set_color("font_color", "LineEdit", INK)
 	t.set_color("font_placeholder_color", "LineEdit", MUTED)
 	t.set_color("caret_color", "LineEdit", INK)
-	t.set_color("selection_color", "LineEdit", Color(RED, 0.25))
+	t.set_color("selection_color", "LineEdit", Color(RED, 0.45))
 	return t
 
 
@@ -368,7 +374,7 @@ func _box(color: Color, radius := 10, border := CLEAR, bw := 0) -> StyleBoxFlat:
 func _panel(parent: Control) -> PanelContainer:
 	var p := PanelContainer.new()
 	var s := _box(PAPER, 10, LINE, 1)
-	s.shadow_color = Color(INK, 0.25)
+	s.shadow_color = Color(NIGHT, 0.5)
 	s.shadow_offset = Vector2(0, 6)    # hard drop shadow like felt on wood, no blur glow
 	p.add_theme_stylebox_override("panel", s)
 	parent.add_child(p)
@@ -447,7 +453,7 @@ func _button(parent: Control, text: String, color: Color, action: Callable) -> B
 		b.add_theme_stylebox_override("normal", _box(CLEAR, 6, LINE, 2))
 		b.add_theme_stylebox_override("hover", _box(Color(LINE, 0.35), 6, INK, 2))
 		b.add_theme_stylebox_override("pressed", _box(Color(LINE, 0.6), 6, INK, 2))
-	b.add_theme_stylebox_override("focus", _box(CLEAR, 6, INK, 3))
+	b.add_theme_stylebox_override("focus", _box(CLEAR, 6, GOLD, 3))
 	for s in ["normal", "hover", "pressed"]:
 		b.get_theme_stylebox(s).set_content_margin_all(8)
 	b.pressed.connect(action)

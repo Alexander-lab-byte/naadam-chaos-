@@ -32,6 +32,13 @@ var _crowd := {}                      ## mesh name -> Array of [Transform3D, Col
 func _ready() -> void:
 	_rng.seed = seed_value
 	add_to_group("field")
+	# Fast mode for slow computers: the website's start screen adds ?fast=1
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("window.location.search", true)
+		if q is String and q.contains("fast=1"):
+			grass_density = minf(grass_density, 0.3)
+			crowd_density = minf(crowd_density, 0.5)
+			print("Fast mode: grass %.2f, crowd %.2f" % [grass_density, crowd_density])
 	_load_props()
 	_build_terrain()
 	_build_grass()

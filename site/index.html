@@ -1,233 +1,181 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>Naadam Chaos</title>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naadam Chaos · the Mongolian Naadam party game</title>
 <meta name="description" content="Naadam Chaos: a goofy 3D party game about Mongolian Naadam. Real bökh wrestling rules, Sur Kharvaa archery and a Hall of Titles that remembers every champion.">
-<meta name="theme-color" content="#2a1d14">
+<meta name="theme-color" content="#160c08">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Naadam Chaos">
+<meta property="og:title" content="Naadam Chaos · knee touches the grass, you lose">
 <meta property="og:image" content="https://naadam-chaos.vercel.app/loading.jpg">
-<meta property="og:title" content="Naadam Chaos · Mongolian wrestling party game">
-		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
+<link rel="icon" type="image/png" href="/index.icon.png">
+<link rel="apple-touch-icon" href="/index.apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Naadam Chaos palette "Naadam sunset": warm night, crimson, saffron, flame, cream.
+   The same tokens are used by /hall/, /archery/ and the game menus. */
+:root{--night:#160c08;--ember:#24140e;--ember-2:#2f1a12;--edge:#4a2c1d;--cream:#fff3de;--muted:#d6bea0;
+ --red:#e0303b;--red-dk:#b5202b;--gold:#ffb400;--flame:#ff6a1a;--blue:#3b7be0;--green:#7cc957}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--night)}
+body{margin:0;color:var(--cream);font:18px/1.5 "Alegreya Sans",system-ui,sans-serif;background:var(--night)}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
-}
+/* ---------- hero: Anar's ink picture, lit by a Naadam sunset */
+.hero{position:relative;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;isolation:isolate}
+.hero .art{position:absolute;inset:-3%;background:url(/loading.jpg) 50% 40%/cover no-repeat;z-index:-3;animation:drift 30s ease-in-out infinite alternate}
+.hero .tint{position:absolute;inset:0;z-index:-2;mix-blend-mode:multiply;background:linear-gradient(115deg,#e0303b 0%,#ff6a1a 48%,#ffb400 100%)}
+.hero .shade{position:absolute;inset:0;z-index:-1;background:
+ radial-gradient(120% 80% at 50% 45%,rgba(22,12,8,0) 0%,rgba(22,12,8,.55) 70%,rgba(22,12,8,.9) 100%),
+ linear-gradient(180deg,rgba(22,12,8,.6) 0%,rgba(22,12,8,0) 30%,rgba(22,12,8,.1) 55%,var(--night) 100%)}
+@keyframes drift{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.1) translate(-1.5%,-1%)}}
 
-#canvas {
-	display: block;
-}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px}
+.brand{font-family:"Alegreya SC",serif;font-weight:800;font-size:22px;text-decoration:none;white-space:nowrap}
+.brand b{color:var(--gold);font-weight:800}
+.top nav{display:flex;gap:4px;flex-wrap:wrap}
+.top nav a{text-decoration:none;font-weight:700;font-size:16px;padding:8px 12px;border-radius:8px;min-height:40px;display:inline-flex;align-items:center}
+.top nav a:hover{background:rgba(255,243,222,.12)}
 
-#canvas:focus {
-	outline: none;
-}
+.center{align-self:center;justify-self:center;text-align:center;padding:24px 16px 8px;max-width:980px}
+.logo{margin:0;font-family:"Alegreya SC",serif;font-weight:800;line-height:.86;letter-spacing:.01em;font-size:clamp(64px,13vw,168px);text-transform:uppercase}
+.logo span{display:block;filter:drop-shadow(0 6px 0 rgba(22,12,8,.9))}
+.logo .b{background:linear-gradient(180deg,#ffd45a 0%,var(--gold) 38%,var(--flame) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;transform:rotate(-2.5deg);margin-top:.02em}
+.hook{margin:18px auto 6px;font-family:"Alegreya SC",serif;font-weight:800;font-size:clamp(26px,4.2vw,46px);line-height:1.1;text-shadow:0 3px 0 rgba(22,12,8,.85)}
+.hook .stamp{display:inline-block;color:var(--night);background:var(--cream);padding:0 .28em .04em;border-radius:6px;transform:rotate(-1.5deg);box-shadow:0 4px 0 var(--red)}
+.sub{margin:8px auto 0;max-width:40ch;color:var(--cream);font-size:clamp(17px,2vw,21px);text-shadow:0 2px 0 rgba(22,12,8,.8)}
 
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:26px 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 26px;border-radius:10px;font:800 20px "Alegreya Sans",sans-serif;text-decoration:none;border:2px solid transparent;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,background .12s ease}
+.btn.main{background:var(--red);color:#fff;border-color:#ff5a63;box-shadow:0 6px 0 var(--red-dk),0 0 0 6px rgba(255,180,0,.0);font-size:23px;padding:14px 34px}
+.btn.main:hover{transform:translateY(-2px);box-shadow:0 8px 0 var(--red-dk),0 0 0 6px rgba(255,180,0,.35)}
+.btn.main:active{transform:translateY(3px);box-shadow:0 3px 0 var(--red-dk)}
+.btn.alt{background:rgba(22,12,8,.6);color:var(--cream);border-color:rgba(255,243,222,.45)}
+.btn.alt:hover{border-color:var(--gold);color:var(--gold)}
+.keys{font-size:15px;color:var(--muted);margin:0}
+.keys kbd{font:800 13px "Alegreya Sans",sans-serif;background:var(--cream);color:var(--night);border-radius:4px;padding:1px 6px;box-shadow:0 2px 0 var(--edge)}
+.fast{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;color:var(--muted);cursor:pointer}
+.fast input{width:18px;height:18px;accent-color:var(--gold)}
 
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
+/* ---------- live ticker from MongoDB */
+.ticker{display:flex;align-items:center;gap:14px;border-top:1px solid rgba(255,243,222,.15);background:rgba(22,12,8,.75);padding:10px 0;overflow:hidden;white-space:nowrap}
+.ticker .win{flex:1;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.ticker .live{flex:none;margin-left:16px;font-weight:800;font-size:14px;color:var(--night);background:var(--gold);border-radius:4px;padding:2px 8px}
+.ticker .track{flex:none;display:flex;gap:40px;animation:tick 40s linear infinite;padding-right:40px}
+.ticker .track>span{flex:none}
+.ticker .track span{font-size:16px}.ticker .track b{color:var(--gold)}
+.ticker:hover .track{animation-play-state:paused}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 
-#status {
-	background-color: #242424;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
-}
+/* ---------- events */
+.events{max-width:1120px;margin:0 auto;padding:40px 16px 24px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.ev{position:relative;background:var(--ember);border:1px solid var(--edge);border-radius:14px;padding:22px 22px 20px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.ev::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--red),var(--flame),var(--gold))}
+.ev .n{position:absolute;right:18px;top:14px;font:800 14px "Alegreya Sans",sans-serif;color:var(--muted);border:1px solid var(--edge);border-radius:6px;padding:0 7px}
+.ev h2{margin:0;font-family:"Alegreya SC",serif;font-weight:800;font-size:32px;line-height:1.05}
+.ev .mn{color:var(--gold);font-weight:700;margin-top:-4px}
+.ev p{margin:0;color:var(--muted)}
+.ev .need{font-size:15px;color:var(--cream);background:var(--ember-2);border-radius:6px;padding:6px 10px;margin-top:4px}
+.ev .go{margin-top:auto;padding-top:10px}
+.ev .go .btn{width:100%}
+.champ{font-family:"Alegreya SC",serif;font-weight:800;font-size:26px;line-height:1.1}
+.champ small{display:block;font-family:"Alegreya Sans",sans-serif;font-weight:700;font-size:16px;color:var(--gold)}
 
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
+.why{max-width:1120px;margin:0 auto;padding:8px 16px 40px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.why div{border-left:3px solid var(--red);padding:2px 0 2px 14px;color:var(--muted)}
+.why b{display:block;color:var(--cream);font-size:19px}
+footer{text-align:center;color:var(--muted);font-size:14px;padding:0 16px 32px}
 
-#status-splash.show-image--false {
-	display: none;
-}
+@media (max-width:640px){.top nav{display:none}.brand{font-size:20px}.btn.main{width:100%}}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.hero .art,.ticker .track{animation:none}.btn{transition:none}}
+</style>
+</head>
+<body>
+<section class="hero">
+  <div class="art" aria-hidden="true"></div><div class="tint" aria-hidden="true"></div><div class="shade" aria-hidden="true"></div>
+  <header class="top">
+    <a class="brand" href="/">Naadam <b>Chaos</b></a>
+    <nav aria-label="Site"><a href="/bokh/" data-bokh>Bökh</a><a href="/archery/">Archery</a><a href="/hall/">Hall of Titles</a></nav>
+  </header>
+  <div class="center">
+    <h1 class="logo"><span class="a">Naadam</span><span class="b">Chaos</span></h1>
+    <p class="hook">Knee touches the grass? <span class="stamp">You lose.</span></p>
+    <p class="sub">The real rules of Mongolian Naadam, with goofy physics. Wrestle a friend, shoot the sur, and earn a title that grows every time you win.</p>
+    <div class="cta" id="cta">
+      <a class="btn main" id="play" href="/bokh/" data-bokh>Wrestle now</a>
+      <a class="btn alt" id="altArch" href="/archery/">Archery</a>
+      <a class="btn alt" href="/hall/">Hall of Titles</a>
+    </div>
+    <p class="keys" id="keys"><kbd>Enter</kbd> wrestle &nbsp; <kbd>2</kbd> archery &nbsp; <kbd>3</kbd> Hall of Titles</p>
+    <label class="fast"><input type="checkbox" id="fast"> Fast mode for slow computers (less grass and crowd)</label>
+  </div>
+  <div class="ticker" aria-label="Latest from the Hall of Titles"><span class="live">LIVE</span><div class="win"><div class="track" id="track"><span>Loading the latest champions…</span></div></div></div>
+</section>
 
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
-}
+<main>
+  <section class="events" aria-label="Events">
+    <article class="ev">
+      <span class="n">1</span>
+      <h2>Bökh</h2><div class="mn">Бөх · wrestling</div>
+      <p>1 player against the computer or 2 friends on one keyboard. Grips, 10 real мэх (throws), palm saves, and a Bayan Khodood rematch.</p>
+      <div class="need" id="bokhNeed">Keyboard or gamepad. The first load is about 47 MB.</div>
+      <div class="go"><a class="btn main" href="/bokh/" data-bokh>Wrestle</a></div>
+    </article>
+    <article class="ev">
+      <span class="n">2</span>
+      <h2>Sur Kharvaa</h2><div class="mn">Сур харваа · archery</div>
+      <p>Shoot against Бат from 40 to 75 metres. Read the wind, hit the perfect release, and use three skills once per round.</p>
+      <div class="need">Mouse, keyboard or touch. Works on phones.</div>
+      <div class="go"><a class="btn alt" href="/archery/">Shoot</a></div>
+    </article>
+    <article class="ev">
+      <span class="n">3</span>
+      <h2>Hall of Titles</h2><div class="mn">Live from MongoDB</div>
+      <p>Every champion's titles and rank, from Nachin (Falcon) to Avarga (Titan), plus which мэх really win.</p>
+      <div class="champ" id="champ">…<small>Reigning champion</small></div>
+      <div class="go"><a class="btn alt" href="/hall/">See the Hall</a></div>
+    </article>
+  </section>
+  <section class="why" aria-label="What makes it Naadam">
+    <div><b>Real bökh rules</b>Only knee, elbow or back on the grass loses. Palms are allowed, so you can palm-save.</div>
+    <div><b>The loser is celebrated</b>Like the last horse at Naadam, the loser becomes Bayan Khodood and comes back heavier.</div>
+    <div><b>Titles that grow</b>The zasuul names you by how you won, and the Hall keeps it forever.</div>
+  </section>
+</main>
+<footer>A class hackathon game. Made with Godot, three.js, Express and MongoDB.</footer>
 
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
-}
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
-}
-		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
-<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-<style>/* Loading screen: Anar's ink Naadam picture. The bar frame is drawn in the picture;
-   #ink-track sits exactly inside it (numbers are pixel positions in the 1672x941 picture) and fills with ink. */
-@property --p{syntax:"<percentage>";inherits:true;initial-value:0%}body,#status{background:#2a1d14}#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh * 1672 / 941));aspect-ratio:1672/941}#stage #status-splash{position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:fill}#ink-track{position:absolute;left:calc(347 / 1672 * 100%);top:calc(857 / 941 * 100%);width:calc(1001 / 1672 * 100%);height:calc(24 / 941 * 100%);clip-path:polygon(0 0,98.6% 0,100% 50%,98.6% 100%,0 100%)}#ink-fill{position:absolute;inset:0;background:url(ink-bar.jpg) left/100% 100%;clip-path:inset(0 calc(100% - var(--p)) 0 0);transition:--p .4s ease-out}#ink-fill.wait{animation:inkwait 1.6s ease-in-out infinite alternate}@keyframes inkwait{from{--p:4%}to{--p:14%}}#status-progress{opacity:0;pointer-events:none}#status-notice{background:#faf4e6;border-color:#d6c3a0;color:#2a1d14;font-family:"Alegreya Sans",system-ui,sans-serif}#wait-links{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100vw - 24px);background:#faf4e6;color:#2a1d14;border:1px solid #d6c3a0;border-radius:8px;padding:6px 14px;font:500 15px/1.4 system-ui,sans-serif;text-align:center;z-index:2}#wait-links a{color:#b3262d;font-weight:700}#wait-links a:focus-visible{outline:3px solid #2a1d14;outline-offset:2px}@media (prefers-reduced-motion:reduce){#ink-fill{transition:none}#ink-fill.wait{animation:none;--p:8%}}</style>
-	</head>
-	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
-
-		<noscript>
-			Your browser does not support JavaScript.
-		</noscript>
-
-		<div id="status">
-			<div id="stage"><img id="status-splash" src="loading.jpg" alt="Naadam Chaos: wrestlers, horses and archers at Naadam"><div id="ink-track" aria-hidden="true"><div id="ink-fill" class="wait"></div></div></div>
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
-			<div id="wait-links">Loading the 3D Naadam field (about 47 MB). While you wait, try <a href="/archery/">archery</a> or see the <a href="/hall/">Hall of Titles</a>.</div>
-		</div>
-
-		<script src="index.js"></script>
-		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7140232,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-const GODOT_THREADS_ENABLED = false;
-const engine = new Engine(GODOT_CONFIG);
-
-(function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
-	const inkFill = document.getElementById('ink-fill');
-
-	let initializing = true;
-	let statusMode = '';
-
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
-		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
-		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
-	}
-
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
-		});
-	}
-
-	function displayFailureNotice(err) {
-		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');
-		initializing = false;
-	}
-
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
-
-	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
-			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-					inkFill.classList.remove('wait');
-					inkFill.style.setProperty('--p', Math.min(100, current / total * 100) + '%');
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-					inkFill.classList.add('wait');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
-	}
-}());
-		</script>
-	</body>
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // fast mode: fewer grass blades and people on slow computers (the game reads ?fast=1)
+  let fast=false;try{fast=localStorage.ncFast==='1'}catch(e){}
+  const setLinks=()=>document.querySelectorAll('[data-bokh]').forEach(a=>a.href='/bokh/'+(fast?'?fast=1':''));
+  $('fast').checked=fast;setLinks();
+  $('fast').addEventListener('change',e=>{fast=e.target.checked;try{localStorage.ncFast=fast?'1':'0'}catch(_){}setLinks()});
+  // phones: bökh needs a keyboard, so archery becomes the main button
+  if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches){
+    const play=$('play');play.textContent='Shoot now (archery)';play.href='/archery/';play.removeAttribute('data-bokh');
+    $('bokhNeed').textContent='Needs a keyboard or gamepad. On a phone, play archery.';$('keys').hidden=true;$('altArch').hidden=true}
+  // keys: Enter / 1 = wrestle, 2 = archery, 3 = Hall
+  addEventListener('keydown',e=>{if((e.target.tagName==='INPUT'&&e.target.type!=='checkbox')||e.altKey||e.ctrlKey||e.metaKey)return;
+    const go={Enter:$('play').href,Digit1:'/bokh/'+(fast?'?fast=1':''),Digit2:'/archery/',Digit3:'/hall/'}[e.code];
+    if(go&&!(e.code==='Enter'&&document.activeElement&&document.activeElement.tagName==='A'))location.href=go});
+  // live hook: the latest champions from the Hall (Express + MongoDB)
+  Promise.all([fetch('/api/titles?limit=8').then(r=>r.ok?r.json():[]),fetch('/api/stats').then(r=>r.ok?r.json():null)]).then(([list,stats])=>{
+    if(!Array.isArray(list)||!list.length){$('track').innerHTML='<span>No champions yet. Win a match and you are the first one in the Hall.</span>';$('champ').innerHTML='Nobody yet<small>Win a match to take the title</small>';return}
+    const c=list[0],r=c.rank||{};
+    $('champ').innerHTML=`${esc(c.name)}<small>${esc(r.mn||'')} ${r.label?'('+esc(String(r.label).replace(/^.*\(|\)$/g,''))+')':''}, ${Number(c.wins)||0} wins</small>`;
+    const items=list.map(x=>`<span><b>${esc(x.name)}</b> ${esc((x.rank||{}).label||'')}: ${esc(x.lastTitle||'')}</span>`);
+    if(stats&&stats.matches)items.unshift(`<span><b>${Number(stats.matches)}</b> matches played since the new stats began</span>`);
+    $('track').innerHTML=items.join('')+items.join('');   // twice, for a seamless loop
+  }).catch(()=>{$('track').innerHTML='<span>The Hall of Titles is offline right now. The games still work.</span>'});
+})();
+</script>
+</body>
 </html>
-
