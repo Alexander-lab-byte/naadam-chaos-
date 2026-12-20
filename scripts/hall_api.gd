@@ -14,9 +14,13 @@ const LIVE_SITE := "https://naadam-chaos.vercel.app"
 
 ## Tests set this to true, so they never write fake champions into the real Hall.
 var offline := false
+## Tests can point the game at a local server instead (e.g. "http://localhost:8787").
+var site_override := ""
 
 
 func base_url() -> String:
+	if site_override != "":
+		return site_override
 	if OS.has_feature("web"):
 		var origin = JavaScriptBridge.eval("window.location.origin", true)
 		if origin is String and origin.begins_with("http"):
@@ -38,7 +42,7 @@ func _post(path: String, payload: Dictionary, kind: String) -> void:
 		failed.emit.call_deferred("offline (test)")
 		return
 	var req := HTTPRequest.new()
-	req.timeout = 10.0
+	req.timeout = 20.0                     # slow school laptops: give the save time
 	add_child(req)
 	req.request_completed.connect(_on_done.bind(req, kind))
 	var err := req.request(base_url() + path,

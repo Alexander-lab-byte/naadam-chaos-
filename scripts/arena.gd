@@ -295,11 +295,13 @@ func _on_hall_saved(champion: Dictionary, who: String, cpu_won: bool) -> void:
 		var rank = champion.get("rank", {})
 		if not rank is Dictionary:
 			rank = {}
-		msg = "Saved in the Hall of Titles! %s: %d wins, rank %s" % [who, int(champion.get("wins", 1)),
-				String(rank.get("label", "")).to_upper()]
+		var wins := int(champion.get("wins", 1))
+		msg = "Saved in the Hall of Titles! %s is %s, %d win%s." % [who,
+				String(rank.get("label", "")).to_upper(), wins, "" if wins == 1 else "s"]
 		var nxt = rank.get("next")
 		if nxt is Dictionary:
-			msg += " (%d more to %s)" % [int(nxt.get("winsNeeded", 0)), String(nxt.get("label", ""))]
+			var need := int(nxt.get("winsNeeded", 0))
+			msg += " %d more win%s to %s." % [need, "" if need == 1 else "s", String(nxt.get("label", ""))]
 	label.text = label.text.replace(SAVING, msg)
 
 
