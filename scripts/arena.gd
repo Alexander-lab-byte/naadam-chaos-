@@ -45,9 +45,16 @@ var _touch_timer := {"p1": 0.0, "p2": 0.0}
 var _round_over := false
 var _start := {}
 var in_menu := false                     ## main menu is showing: wrestlers dance, no bout
+var match_done := false                  ## someone won the match (crowning is showing)
+var rounds_log: Array = []               ## every round of this match: who won, how, which мэх, seconds
+var champion_name := ""                  ## after the match: the human winner (H opens his Hall page)
+var _round_t0 := 0                       ## when the current round started (ms)
+var _match_t0 := 0                       ## when the match started (ms)
 
 
 func _ready() -> void:
+	_round_t0 = Time.get_ticks_msec()
+	_match_t0 = _round_t0
 	_start[p1] = p1.global_transform
 	_start[p2] = p2.global_transform
 	p2.is_cpu = p2_cpu
@@ -88,6 +95,8 @@ func start_match(vs_cpu: bool) -> void:
 	show_menu = false
 	in_menu = false
 	scores = {"p1": 0, "p2": 0}
+	rounds_log.clear()
+	_match_t0 = Time.get_ticks_msec()
 	$UI.visible = true
 	$Camera3D.orbit = false
 	_update_score()
@@ -114,9 +123,11 @@ func back_to_menu() -> void:
 func _physics_process(delta: float) -> void:
 	if in_menu:
 		return
-	if Input.is_action_just_pressed("open_hall"):
-		HallApi.open_hall()
-	if Input.is_action_just_pressed("open_archery"):
+	# H / T only after the match: on the website T leaves the page, so it must
+	# never end a match by accident. (Both are also in the pause menu.)
+	if match_done and Input.is_action_just_pressed("open_hall"):
+		HallApi.open_hall(champion_name)
+	if match_done and Input.is_action_just_pressed("open_archery"):
 		HallApi.open_archery()
 	if Input.is_action_just_pressed("restart"):
 		restart_match()
@@ -188,7 +199,7 @@ func _end_round(winner: RigidBody3D, loser: RigidBody3D, reason: String) -> void
 	winner.keep_upright = true
 	winner.anim.play_win()
 	loser.anim.play_lose()
-	Juice.dust(loser.global_position + Vector3.DOWN * 0.6, 30)
+	Juice.impact(loser.global_position, 1.0)
 	Juice.confetti(winner.global_position + Vector3.UP * 1.5)
 	Juice.shake(0.35, 0.4)
 	get_tree().call_group("field", "cheer", 1.0)
@@ -204,6 +215,8 @@ func _end_round(winner: RigidBody3D, loser: RigidBody3D, reason: String) -> void
 	if not tb.is_empty() and tb.by == winner and Time.get_ticks_msec() - int(tb.time) < 2500:
 		mekh_id = tb.id
 	var title := TitleForge.forge(scores[winner.player_id], winner.stats, mekh_id)
+	rounds_log.append({"winner": winner.player_id, "how": reason, "mekh": mekh_id,
+			"sec": int((Time.get_ticks_msec() - _round_t0) / 1000.0)})
 	Juice.pop_text(reason.to_upper() + "!", loser.global_position + Vector3.UP * 1.5, Color.ORANGE_RED)
 	if mekh_id != "":
 		what[reason] = "%s - thrown with %s (%s)" % [what[reason], Mekh.TABLE[mekh_id].mn, mekh_id.capitalize()]
@@ -213,15 +226,16 @@ func _end_round(winner: RigidBody3D, loser: RigidBody3D, reason: String) -> void
 		_crown(winner, loser, TitleForge.forge(4, winner.stats, mekh_id))
 		return
 	_show("%s's %s\nZasuul: \"%s, %s!\"" % [_name(loser), what[reason], _name(winner), title], 2.6)
-	await get_tree().create_timer(2.6).timeout
+	await _wait(2.6)
 	_reset_round()
 
 
 ## Match over: winner does the eagle dance, loser becomes Bayan Khodood.
 func _crown(winner: RigidBody3D, loser: RigidBody3D, title: String) -> void:
+	match_done = true
 	_show("%s is %s!\n... and %s is BAYAN KHODOOD (\"full stomach\") - next year's champion!" \
 			% [_name(winner), title.to_upper(), _name(loser)], 0.0)
-	await get_tree().create_timer(1.2).timeout
+	await _wait(1.2)
 	# loser stands up proudly NEXT to the winner, like the last horse at Naadam
 	loser.global_transform = Transform3D(Basis.IDENTITY, winner.global_position + Vector3(1.6, 0.2, 0.4))
 	loser.linear_velocity = Vector3.ZERO
@@ -233,38 +247,80 @@ func _crown(winner: RigidBody3D, loser: RigidBody3D, title: String) -> void:
 	Juice.confetti(loser.global_position + Vector3.UP * 1.5, 20)
 	blessed_player = loser.player_id
 	match_over.emit(_name(winner), title)
-	label.text += "\nR = rematch (Bayan Khodood gets a full stomach)   ·   Esc = menu"
-	_save_title(winner, title)
+	label.text += "\nR = rematch (Bayan Khodood gets a full stomach)  ·  H = Hall of Titles  ·  Esc = menu"
+	_save_title(winner, loser, title)
 
 
-## Saves the champion's title to the Hall of Titles (Express + MongoDB).
-func _save_title(winner: RigidBody3D, title: String) -> void:
-	if winner.is_cpu:
-		label.text += "\n(CPU wins are not saved in the Hall of Titles)"
-		return
-	label.text += "\nSaving title to the Hall of Titles..."
-	HallApi.submit(_name(winner), title, "bokh")
-	var res = await _wait_hall()
-	if res is Dictionary:
-		label.text = label.text.replace("Saving title to the Hall of Titles...",
-				"Saved in the Hall of Titles! (%s wins: %d)  Press H to see it" % [_name(winner), int(res.get("wins", 1))])
-	else:
-		label.text = label.text.replace("Saving title to the Hall of Titles...", "Hall of Titles is offline right now.")
+## Sends the whole match to the backend (Express + MongoDB): the server saves
+## the match, the champion's title and rank, both records and the live stats.
+func _save_title(winner: RigidBody3D, loser: RigidBody3D, title: String) -> void:
+	champion_name = "" if winner.is_cpu else _name(winner)
+	label.text += "\n" + SAVING
+	# connect before the request: it can fail right away
+	HallApi.saved.connect(_on_hall_saved.bind(_name(winner), winner.is_cpu))
+	HallApi.failed.connect(_on_hall_failed)
+	HallApi.report_match(match_report(winner, loser, title))
 
 
-func _wait_hall():
-	var out := [null]
-	var ok := func(c): out[0] = c
-	var bad := func(_r): out[0] = false
-	HallApi.saved.connect(ok, CONNECT_ONE_SHOT)
-	HallApi.failed.connect(bad, CONNECT_ONE_SHOT)
-	var t := 0.0
-	while out[0] == null and t < 12.0:
-		await get_tree().process_frame
-		t += get_process_delta_time()
-	if HallApi.saved.is_connected(ok): HallApi.saved.disconnect(ok)
-	if HallApi.failed.is_connected(bad): HallApi.failed.disconnect(bad)
-	return out[0]
+const SAVING := "Saving to the Hall of Titles..."
+
+
+## The match report for POST /api/matches. Rounds say "winner"/"loser" from the
+## champion's side, so the server can check them against the score.
+func match_report(winner: RigidBody3D, loser: RigidBody3D, title: String) -> Dictionary:
+	var rounds := []
+	for r in rounds_log:
+		rounds.append({"winner": "winner" if r.winner == winner.player_id else "loser",
+				"how": r.how, "mekh": r.mekh, "sec": r.sec})
+	return {
+		"event": "bokh",
+		"mode": "cpu" if (p1.is_cpu or p2.is_cpu) else "2p",
+		"seconds": int((Time.get_ticks_msec() - _match_t0) / 1000.0),
+		"title": title,
+		"winner": _side(winner),
+		"loser": _side(loser),
+		"rounds": rounds,
+	}
+
+
+func _side(p: RigidBody3D) -> Dictionary:
+	return {"name": _name(p), "score": int(scores[p.player_id]), "cpu": p.is_cpu,
+			"palm_saves": int(p.stats.palm_saves), "pushes": int(p.stats.pushes_landed)}
+
+
+func _on_hall_saved(champion: Dictionary, who: String, cpu_won: bool) -> void:
+	_hall_done()
+	var msg := "Match saved in the Naadam stats (computer wins don't enter the Hall of Titles)."
+	if not cpu_won and not champion.is_empty():
+		var rank = champion.get("rank", {})
+		if not rank is Dictionary:
+			rank = {}
+		var wins := int(champion.get("wins", 1))
+		msg = "Saved in the Hall of Titles! %s is %s, %d win%s." % [who,
+				String(rank.get("label", "")).to_upper(), wins, "" if wins == 1 else "s"]
+		var nxt = rank.get("next")
+		if nxt is Dictionary:
+			var need := int(nxt.get("winsNeeded", 0))
+			msg += " %d more win%s to %s." % [need, "" if need == 1 else "s", String(nxt.get("label", ""))]
+	label.text = label.text.replace(SAVING, msg)
+
+
+func _on_hall_failed(_reason: String) -> void:
+	_hall_done()
+	label.text = label.text.replace(SAVING, "Hall of Titles is offline right now.")
+
+
+func _hall_done() -> void:
+	for c in HallApi.saved.get_connections():
+		if c.callable.get_object() == self:
+			HallApi.saved.disconnect(c.callable)
+	if HallApi.failed.is_connected(_on_hall_failed):
+		HallApi.failed.disconnect(_on_hall_failed)
+
+
+## A timer that stops while the game is paused (get_tree().create_timer does not).
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, false).timeout
 
 
 func _reset_round() -> void:
@@ -277,6 +333,7 @@ func _reset_round() -> void:
 		p.anim.play_ready()
 		_touch_timer[p.player_id] = 0.0
 	_round_over = false
+	_round_t0 = Time.get_ticks_msec()
 	_show("FIGHT!", 1.0)
 
 
@@ -294,9 +351,8 @@ func _name(p: RigidBody3D) -> String:
 
 
 func _update_controls() -> void:
-	var p2_text := "P2: COMPUTER" if p2_cpu else "P2: arrows + ENTER push + RIGHT SHIFT grab"
-	controls_label.text = "P1: WASD + SPACE push + LEFT SHIFT grab    %s    R: restart    Esc: pause    H: Hall of Titles    T: archery\n" % p2_text \
-		+ "GRAB = take a grip.  With a grip: GRAB + direction = technique (мэх).  GRAB when he attacks = COUNTER.  Tipping? PUSH = palm save"
+	var p2_text := "computer (C = let a friend play)" if p2_cpu else "arrows move · ENTER push · RIGHT SHIFT grab"
+	controls_label.text = "RED: WASD move · SPACE push · LEFT SHIFT grab      BLUE: %s      Esc: pause" % p2_text
 
 
 func _update_score() -> void:
@@ -307,6 +363,6 @@ func _show(text: String, seconds: float) -> void:
 	label.text = text
 	Juice.pop(label)
 	if seconds > 0.0:
-		await get_tree().create_timer(seconds).timeout
+		await _wait(seconds)
 		if label.text == text:
 			label.text = ""

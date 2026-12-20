@@ -208,3 +208,21 @@ Performance knobs: `grass_density`, `crowd_density` on the `Field` node. Larch t
 Not tested on a real GPU yet (my test machine renders in software). Check the FPS on the Mac.
 
 Next ideas: horse line (уяа) with tied horses, kids running around, wind sound + crowd sound, a dawn/sunset option.
+
+---
+
+## 11. Demo day (2026-12-20): backend v2 + graphics pass
+
+**Backend v2 (the teacher's Express + MongoDB requirement, made useful):**
+the game now sends the whole match, not only the title. From that the server builds
+ranks that grow with wins (Nachin → Khartsaga → Zaan → Arslan → Avarga), champion pages (wins, losses,
+favourite мэх, last matches) and live Naadam stats (which мэх really win, knee/elbow/back falls, palm saves).
+The Hall of Titles page shows all of it and updates every 6 s. Press H after a win to open your own page.
+
+**Graphics pass for the browser build** (party games like Fall Guys keep characters readable on busy maps):
+ink outline + rim light on the wrestlers only (the crowd stays soft, so the players stand out), contact shadows
+(no SSAO on the web), soft dust and paper confetti instead of solid balls, a ground impact on every fall,
+and warmer golden-afternoon light with clearer air.
+
+**Check with real players:** do the outlines help people follow their wrestler? Do people open their
+champion page after winning? Which мэх do humans use most (the stats now tell us)?

@@ -26,6 +26,12 @@ var _panels := {}
 var _current := ""
 var _name_boxes: Array[LineEdit] = []
 var _theme: Theme
+# in-match HUD (the labels live in main.tscn under UI; we dress them in the felt theme)
+var _msg: Label
+var _msg_panel: PanelContainer
+var _msg_last := "\u0001"
+var _score_names: Array[Label] = []
+var _score_num: Label
 
 
 func _ready() -> void:
@@ -37,10 +43,12 @@ func _ready() -> void:
 	_panels.pause = _build_pause()
 	if not arena.is_node_ready():
 		await arena.ready                   # children are ready before their parent
+	_style_hud()
 	show_panel("main" if arena.in_menu else "")
 
 
 func _process(_delta: float) -> void:
+	_update_hud()
 	if arena.in_menu or not Input.is_action_just_pressed("pause"):
 		return
 	if get_tree().paused:
@@ -158,23 +166,23 @@ func _build_main() -> Control:
 	_button(v, "Hall of Titles", CLEAR, func(): HallApi.open_hall())
 	v.add_child(_spacer(0, true))
 	v.add_child(_label("Mouse, keyboard or gamepad  ·  Esc = pause in a match", 15, MUTED))
-	# typing a name and pressing Enter starts the 1 player game
-	for le in _name_boxes:
-		le.text_submitted.connect(func(_t): _start(true))
+	# Enter in the red box = 1 player game. Enter in the blue box = 2 players
+	# (someone typed a name for the blue wrestler, so a friend is playing).
+	_name_boxes[0].text_submitted.connect(func(_t): _start(_name_boxes[1].text.strip_edges() == ""))
+	_name_boxes[1].text_submitted.connect(func(_t): _start(false))
 	add_child(root)
 	return root
 
 
 func _build_how() -> Control:
 	var root := _full_rect()
-	var panel := _center_panel(root, Vector2(820, 600))
+	var panel := _center_panel(root, Vector2(820, 0))
 	var v := _vbox(panel, 12)
 	v.add_child(_band())
 	v.add_child(_label("How to play Bökh", 40, INK, true))
 	var rt := RichTextLabel.new()
 	rt.bbcode_enabled = true
 	rt.fit_content = true
-	rt.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rt.add_theme_font_size_override("normal_font_size", 19)
 	rt.add_theme_font_size_override("bold_font_size", 19)
 	rt.add_theme_color_override("default_color", INK)
@@ -213,8 +221,104 @@ func _build_pause() -> Control:
 	_button(v, "Resume", RED, resume)
 	_button(v, "Restart", CLEAR, func(): arena.restart_match())
 	_button(v, "Main menu", CLEAR, func(): arena.back_to_menu())
+	var links := HBoxContainer.new()
+	links.add_theme_constant_override("separation", 10)
+	v.add_child(links)
+	for b in [_button(links, "Hall of Titles", CLEAR, func(): HallApi.open_hall()),
+			_button(links, "Archery", CLEAR, func(): HallApi.open_archery(true))]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 18)
 	add_child(root)
 	return root
+
+
+# ---------------------------------------------------------------- in-match HUD
+
+## Score chip top-left, message card bottom-middle, one-line controls strip.
+## Same felt paper + ink as the menu, instead of white text with black outlines.
+func _style_hud() -> void:
+	var ui: CanvasLayer = arena.get_node("UI")
+	# score
+	ui.get_node("Score").visible = false
+	var chip := _hud_panel(ui, 0.94)
+	chip.position = Vector2(20, 16)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	chip.add_child(h)
+	for i in 2:
+		var n := _label("", 22, RED if i == 0 else BLUE, true)
+		_score_names.append(n)
+		if i == 1:
+			_score_num = _label("0 : 0", 28, INK)
+			_score_num.add_theme_font_override("font", BOLD_FONT)
+			h.add_child(_score_num)
+		h.add_child(n)
+	h.move_child(_score_names[0], 0)
+	# message
+	_msg = ui.get_node("Message")
+	_msg_panel = _hud_panel(ui, 0.96)
+	ui.remove_child(_msg)
+	_msg_panel.add_child(_msg)
+	_msg.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_msg.add_theme_constant_override("outline_size", 0)
+	_msg.add_theme_color_override("font_color", INK)
+	_msg.add_theme_font_override("font", BOLD_FONT)
+	_msg.add_theme_font_size_override("font_size", 26)
+	_msg.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# controls
+	var ctl: Label = ui.get_node("Controls")
+	var strip := _hud_panel(ui, 0.82)
+	strip.get_theme_stylebox("panel").set_content_margin_all(5)
+	strip.get_theme_stylebox("panel").content_margin_left = 12
+	strip.get_theme_stylebox("panel").content_margin_right = 12
+	ui.remove_child(ctl)
+	strip.add_child(ctl)
+	ctl.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	ctl.add_theme_constant_override("outline_size", 0)
+	ctl.add_theme_color_override("font_color", INK)
+	ctl.add_theme_font_override("font", BODY_FONT)
+	ctl.add_theme_font_size_override("font_size", 15)
+	strip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10)
+	strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+
+
+func _hud_panel(parent: Node, alpha: float) -> PanelContainer:
+	var p := PanelContainer.new()
+	var s := _box(Color(PAPER, alpha), 8, LINE, 1)
+	s.set_content_margin_all(10)
+	s.content_margin_left = 18
+	s.content_margin_right = 18
+	s.shadow_color = Color(INK, 0.25)
+	s.shadow_offset = Vector2(0, 4)
+	p.add_theme_stylebox_override("panel", s)
+	p.theme = _theme
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	return p
+
+
+func _update_hud() -> void:
+	if _msg == null:
+		return
+	_score_names[0].text = arena._name(arena.p1)
+	_score_names[1].text = arena._name(arena.p2)
+	_score_num.text = "%d : %d" % [arena.scores.p1, arena.scores.p2]
+	if _msg.text == _msg_last:
+		return
+	_msg_last = _msg.text
+	_msg_panel.visible = _msg.text != ""
+	# short messages: one line, card fits the text. Long ones wrap at 1000 px.
+	_msg.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_msg.custom_minimum_size.x = 0
+	if _msg.get_minimum_size().x > 1000:
+		_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_msg.custom_minimum_size.x = 1000
+	_msg.size = Vector2.ZERO
+	_msg_panel.size = Vector2.ZERO
+	_msg_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 64)
+	_msg_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_msg_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
 
 # ---------------------------------------------------------------- small UI helpers

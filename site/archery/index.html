@@ -396,12 +396,22 @@ function endMatch(){phase='end';const youWin=scoreYou>scoreRiv,tie=scoreYou===sc
  if(!best||scoreYou>best.score){best={score:scoreYou,title:$('eTitle').textContent};try{localStorage.surBest=JSON.stringify(best)}catch(e){}$('eBK').innerHTML+='<br><b>New best score!</b>'}
  showBest();saveTitle(youWin);$('end').classList.remove('hide');snd.cheer()}
 // ---------- Hall of Titles (Express + MongoDB API)
-function saveTitle(won){const m=$('hallMsg');if(!won){m.textContent='Win the match to get your title into the Hall of Titles.';return}
+function saveTitle(won){const m=$('hallMsg');
  const name=(($('pname')||{}).value||'').trim()||'Nameless Archer';try{localStorage.surName=name}catch(e){}
- m.textContent='Saving your title to the Hall of Titles…';
- fetch('/api/titles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,title:$('eTitle').textContent,event:'archery'})})
- .then(r=>r.ok?r.json():Promise.reject(r.status)).then(c=>{m.textContent=`Saved! ${c.name} now has ${c.wins} win${c.wins>1?'s':''} in the Hall of Titles.`})
- .catch(()=>{m.textContent='Could not reach the Hall of Titles right now.'})}
+ if(scoreYou===scoreRiv){m.textContent='A draw is not saved. Win the match to get your title into the Hall of Titles.';return}
+ // POST /api/matches: the server saves the match, your title and rank, and the live Naadam stats
+ const me={name,score:Math.max(0,scoreYou)},riv={name:'Бат',score:Math.max(0,scoreRiv),cpu:true};
+ const body={event:'archery',mode:'cpu',title:won?$('eTitle').textContent:'',winner:won?me:riv,loser:won?riv:me,
+  archery:{shots:stats.shots,hits:stats.hits,bonks:stats.bonks,hats:stats.hats}};
+ const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.ok?r.json():Promise.reject(r.status));
+ const plain=c=>`Saved! ${c.name} now has ${c.wins} win${c.wins>1?'s':''} in the Hall of Titles.`;
+ m.textContent=won?'Saving your title to the Hall of Titles…':'Saving the match to the Naadam stats…';
+ post('/api/matches',body).then(res=>{const c=res&&res.champion;
+  if(!won||!c){m.textContent='Match saved in the Naadam stats. Win the match to get your title into the Hall of Titles.';return}
+  const rk=c.rank||{};m.textContent=`Saved! ${c.name} now has ${c.wins} win${c.wins>1?'s':''} · rank ${rk.label||''}`+(rk.next?` (${rk.next.winsNeeded} more to ${rk.next.label})`:'')+'.'})
+ .catch(st=>{if(won&&st===400)return post('/api/titles',{name,title:$('eTitle').textContent,event:'archery'}).then(c=>{m.textContent=plain(c)})
+  .catch(()=>{m.textContent='Could not reach the Hall of Titles right now.'});
+  m.textContent=won?'Could not reach the Hall of Titles right now.':'Could not reach the Naadam stats right now.'})}
 try{const n=localStorage.surName;if(n)setTimeout(()=>{if($('pname'))$('pname').value=n},0)}catch(e){}
 function showBest(){$('best').textContent=best?`Your best: ${best.score} · ${best.title}`:''}
 

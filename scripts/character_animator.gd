@@ -54,6 +54,17 @@ var _body: RigidBody3D
 var _anim: AnimationPlayer               ## only in MODEL mode
 var _current_clip := ""
 var _mesh: MeshInstance3D                ## the model's mesh (MODEL mode)
+var _blob: MeshInstance3D                ## soft contact shadow on the grass
+
+## Party-game look (Fall Guys / Stumble Guys style): every wrestler gets a soft rim
+## light and a brown ink outline, so he pops out of the busy Naadam field.
+## The browser build has no SSAO, so a soft contact shadow keeps him on the grass.
+@export var stylized := true
+@export var rim_strength := 0.45         ## bright edge where the body turns away from you
+@export var outline_width := 0.018       ## metres
+const INK := Color(0.16, 0.10, 0.07)     ## same brown ink as the menus
+static var _outline_mat: StandardMaterial3D
+static var _blob_mat: StandardMaterial3D
 
 @onready var _head: Node3D = get_node_or_null("Head")
 @onready var _arm_l: Node3D = get_node_or_null("ArmL")
@@ -76,6 +87,9 @@ func _ready() -> void:
 			var placeholder := get_node_or_null(n) as Node3D
 			if placeholder:
 				placeholder.visible = false
+	if stylized:
+		_stylize_mesh()
+		_make_contact_shadow()
 
 
 # ---------------------------------------------------------------- public API
@@ -115,7 +129,88 @@ func set_team_color(color: Color) -> void:
 		if mat and mat.resource_name == "Team":
 			var m := mat.duplicate() as BaseMaterial3D
 			m.albedo_color = color
-			_mesh.set_surface_override_material(i, m)
+			_mesh.set_surface_override_material(i, _style(m) if stylized else m)
+
+
+# ---------------------------------------------------------------- party-game look
+
+func _stylize_mesh() -> void:
+	if _mesh == null or _mesh.mesh == null:
+		return
+	for i in _mesh.mesh.get_surface_count():
+		var mat := _mesh.get_surface_override_material(i)
+		if mat == null:
+			mat = _mesh.mesh.surface_get_material(i)
+		if mat is BaseMaterial3D:
+			_mesh.set_surface_override_material(i, _style(mat.duplicate()))
+
+
+## Small face and costume details get no outline (eyes would look like glasses,
+## gold trims would get double lines). Names = materials in bokh_wrestler.blend.
+const NO_OUTLINE := ["EyeWhite", "Eye", "Blush", "Mouth", "Trim", "Cord", "BootTrim"]
+
+
+## Rim light + ink outline on one material (works in the browser renderer too).
+func _style(m: BaseMaterial3D) -> BaseMaterial3D:
+	if m.resource_name in NO_OUTLINE:
+		return m
+	m.rim_enabled = true
+	m.rim = rim_strength
+	m.rim_tint = 0.25
+	m.next_pass = _outline()
+	return m
+
+
+func _outline() -> StandardMaterial3D:
+	if _outline_mat == null:
+		# "inverted hull": the mesh drawn again, a bit fatter, back faces only, in ink
+		_outline_mat = StandardMaterial3D.new()
+		_outline_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_outline_mat.albedo_color = INK
+		_outline_mat.cull_mode = BaseMaterial3D.CULL_FRONT
+		_outline_mat.grow = true
+		_outline_mat.grow_amount = outline_width
+		_outline_mat.disable_receive_shadows = true
+	return _outline_mat
+
+
+func _make_contact_shadow() -> void:
+	if _blob_mat == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(0.05, 0.04, 0.02, 0.55))
+		g.set_color(1, Color(0.05, 0.04, 0.02, 0.0))
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		tex.width = 64
+		tex.height = 64
+		_blob_mat = StandardMaterial3D.new()
+		_blob_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_blob_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_blob_mat.albedo_texture = tex
+		_blob_mat.disable_receive_shadows = true
+	var q := QuadMesh.new()
+	q.size = Vector2(1.6, 1.6)
+	q.orientation = PlaneMesh.FACE_Y
+	_blob = MeshInstance3D.new()
+	_blob.name = "ContactShadow"
+	_blob.mesh = q
+	_blob.material_override = _blob_mat
+	_blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_blob.top_level = true                # stays flat on the grass while the body wobbles
+	add_child(_blob)
+
+
+func _update_contact_shadow() -> void:
+	if _blob == null or _body == null:
+		return
+	var p := _body.global_position
+	var lift := clampf((p.y - 1.0) / 1.8, 0.0, 1.0)   # flying (thrown) = smaller, lighter shadow
+	_blob.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * lerpf(1.0, 0.55, lift)),
+			Vector3(p.x, 0.025, p.z))
+	_blob.transparency = lift * 0.75
 
 
 ## Bayan Khodood blessing: 0 = normal belly, 1 = big round "full stomach".
@@ -184,6 +279,7 @@ func reset() -> void:
 
 func _process(delta: float) -> void:
 	_state_time += delta
+	_update_contact_shadow()
 	# one-shot states end by themselves
 	if state == State.PUSH and _state_time > 0.3:
 		_set_state(State.LOCOMOTION)

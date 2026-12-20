@@ -452,7 +452,7 @@ func _land() -> void:
 	get_tree().create_timer(0.3).timeout.connect(func():
 		if is_instance_valid(thrower):
 			remove_collision_exception_with(thrower))
-	Juice.dust(global_position + Vector3.DOWN * 0.4, 28)
+	Juice.impact(global_position, 1.2 if _fly.clean else 0.7)   # dust, grass bits, shock ring
 	Juice.shake(0.3 if _fly.clean else 0.15, 0.3)
 	if not _fly.clean:
 		anim.play_stumble()
