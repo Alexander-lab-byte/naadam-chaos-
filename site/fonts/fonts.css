@@ -3,3 +3,6 @@
 @font-face{font-family:"Alegreya SC";font-weight:600 900;font-style:normal;font-display:swap;src:url(/fonts/alegreya-sc-800.woff2) format("woff2")}
 @font-face{font-family:"Alegreya Sans";font-weight:300 600;font-style:normal;font-display:swap;src:url(/fonts/alegreya-sans-500.woff2) format("woff2")}
 @font-face{font-family:"Alegreya Sans";font-weight:650 900;font-style:normal;font-display:swap;src:url(/fonts/alegreya-sans-700.woff2) format("woff2")}
+
+/* Noto Sans Mongolian (SIL OFL, see OFL-NotoSansMongolian.txt), cut down to the letters of ᠨᠠᠭᠠᠳᠤᠮ (Naadam) */
+@font-face{font-family:"Mongol";font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/mongol-naadam.woff2) format("woff2");unicode-range:U+1800-18AF}
