@@ -133,15 +133,7 @@ func _build_main() -> Control:
 	title.add_child(_label("NAADAM", 60, INK, true))
 	title.add_child(_label("CHAOS", 60, GOLD, true))
 	v.add_child(title)
-	v.add_child(_label("Mongolian wrestling. Knee on the grass = you lose.", 20, MUTED))
-
-	# events: bökh is here, archery is a 3D web page, horse race is next
-	var ev := HBoxContainer.new()
-	ev.add_theme_constant_override("separation", 8)
-	ev.add_child(_chip("Bökh", INK, PAPER))
-	ev.add_child(_chip("Archery", INK, PAPER))
-	ev.add_child(_chip("Horse race · soon", CLEAR, MUTED, LINE))
-	v.add_child(ev)
+	v.add_child(_spacer(4))
 
 	# player names
 	var names: Dictionary = arena.get_script().get("names")
@@ -151,9 +143,10 @@ func _build_main() -> Control:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_child(_label("Red wrestler" if i == 0 else "Blue wrestler (2 players)", 16, RED if i == 0 else BLUE, true))
+		# the name is public in the Hall of Titles: ask for a nickname, not a full name
 		var le := LineEdit.new()
 		le.max_length = 12
-		le.placeholder_text = "Player %d" % (i + 1)
+		le.placeholder_text = "Nickname (public)"
 		le.text = names.get("p%d" % (i + 1), "")
 		le.add_theme_font_size_override("font_size", 22)
 		le.custom_minimum_size.y = 44

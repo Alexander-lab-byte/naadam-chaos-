@@ -12,8 +12,7 @@
 <link rel="icon" type="image/png" href="/index.icon.png">
 <link rel="apple-touch-icon" href="/index.apple-touch-icon.png">
 <meta property="og:title" content="Hall of Titles · Naadam Chaos">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 /* Theme: Naadam sunset (same tokens as the start screen and the game menus):
    warm night, cream text, crimson for actions, saffron for highlights.
@@ -35,20 +34,20 @@
 body{margin:0;min-height:100vh;font:18px/1.5 "Alegreya Sans",system-ui,sans-serif;color:var(--ink);background:radial-gradient(1100px 460px at 50% -120px,rgba(224,48,59,.38),rgba(255,106,26,.12) 55%,transparent 75%),var(--felt)}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px 64px}
 .wrap::before{content:"";display:block;height:12px;margin:0 -16px 28px;background:var(--band) repeat-x}
-header{text-align:center;margin-bottom:18px}
-h1{font-family:"Alegreya SC",serif;font-weight:800;font-size:clamp(40px,7vw,64px);line-height:1.05;margin:0;letter-spacing:.02em;background:linear-gradient(180deg,#ffd45a,var(--gold) 45%,var(--flame));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.55))}
+header{margin:8px 0 22px}
+h1{font-family:"Alegreya SC",serif;font-weight:800;font-size:clamp(40px,7vw,64px);line-height:1.05;margin:0;letter-spacing:.01em;color:var(--gold)}
 h2{font-family:"Alegreya SC",serif;font-weight:800;font-size:28px;line-height:1.15;margin:0 0 12px}
 h3{font-family:"Alegreya SC",serif;font-weight:700;font-size:20px;margin:22px 0 8px}
 .lead{color:var(--muted);margin:8px auto 0;max-width:46ch}
 .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:18px 0 8px}
 .cta a,.btn{font:700 16px "Alegreya Sans",sans-serif;color:#fff;background:var(--red);border:2px solid var(--red);border-radius:6px;padding:8px 16px;min-height:44px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center}
 .cta a:hover,.btn:hover{background:var(--red-dk);border-color:var(--red-dk)}
-.cta a:first-child{box-shadow:0 5px 0 var(--red-dk)}
+
 a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .cta a.alt,.btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}
 .btn.alt:hover{border-color:var(--gold);color:var(--gold);background:transparent}
 .btn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--night)}
-.status{text-align:center;font-size:15px;color:var(--muted);margin:6px 0 22px}
+.status{font-size:15px;color:var(--muted);margin:0 0 12px}.status:empty{display:none}
 .status b{color:var(--ok)}.status b.bad{color:var(--red)}
 .grid{display:grid;gap:28px;align-items:start}
 @media(min-width:960px){.grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
@@ -68,7 +67,6 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offse
 .wins{font-weight:800;font-variant-numeric:lining-nums;text-align:right;white-space:nowrap}
 .wins small{display:block;font-weight:500;color:var(--muted);font-size:14px}
 .title{grid-column:2/4;font-weight:500;font-style:italic}
-.older{grid-column:2/4;font-size:15px;color:var(--muted)}
 .tag{display:inline-block;font-style:normal;font-size:14px;font-weight:700;padding:0 8px;border-radius:4px;color:#fff;background:var(--red);margin-right:8px;vertical-align:2px}
 .tag.archery{background:var(--ok)}
 .empty{text-align:center;padding:32px 20px;background:var(--paper);border:1px dashed var(--line);border-radius:8px}
@@ -105,23 +103,19 @@ dialog::backdrop{background:rgba(10,5,3,.7)}
 .close{all:unset;cursor:pointer;font-size:30px;line-height:1;width:44px;height:44px;display:grid;place-items:center;border-radius:6px}
 .close:hover{background:#3a2219}
 .close:focus-visible{outline:3px solid var(--gold)}
-footer{text-align:center;font-size:14px;color:var(--muted);margin-top:30px}
-@media(max-width:600px){.champ{grid-template-columns:auto 1fr}.wins{grid-column:2;text-align:left}.title,.older{grid-column:1/3}.pos{grid-row:auto}}
+footer{font-size:15px;color:var(--muted);margin-top:36px}
+footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--gold)}
+@media(max-width:600px){.champ{grid-template-columns:auto 1fr}.wins{grid-column:2;text-align:left}.title{grid-column:1/3}.pos{grid-row:auto}}
 @media(prefers-reduced-motion:reduce){.ink{transition:none}}
 </style>
 </head>
 <body>
-<header class="sitebar"><a class="brand" href="/">Naadam <span>Chaos</span></a><nav aria-label="Site"><a href="/bokh/">Bökh<span class="xl"> (wrestling)</span></a><a href="/archery/">Archery</a><a href="/hall/" aria-current="page">Hall<span class="xl"> of Titles</span></a></nav></header>
+<header class="sitebar"><a class="brand" href="/">Naadam <span>Chaos</span></a><nav aria-label="Site"><a href="/bokh/">Bökh<span class="xl">&nbsp;(wrestling)</span></a><a href="/archery/">Archery</a><a href="/hall/" aria-current="page">Hall<span class="xl">&nbsp;of Titles</span></a></nav></header>
 <div class="wrap">
 <header>
   <h1>Hall of Titles</h1>
-  <p class="lead">Every champion's title, saved forever. Win more and your rank grows, from Nachin (Falcon) to Avarga (Titan).</p>
-  <nav class="cta">
-    <a href="/bokh/">Wrestle for a title</a>
-    <a class="alt" href="/archery/">Shoot for a title</a>
-  </nav>
 </header>
-<p class="status" id="status" role="status">Connecting to the Hall…</p>
+<p class="status" id="status" role="status"></p>
 <div class="grid">
   <section aria-labelledby="hChamps">
     <h2 id="hChamps">Champions</h2>
@@ -143,7 +137,7 @@ footer{text-align:center;font-size:14px;color:var(--muted);margin-top:30px}
     <ul class="feed" id="feed"></ul>
   </aside>
 </div>
-<footer>Win a match in the game to add your title. Everything here comes live from MongoDB and updates every 6 seconds.</footer>
+<footer><a href="/privacy/">Privacy</a> &nbsp; <a href="/terms/">Terms</a></footer>
 </div>
 
 <dialog id="profile" aria-labelledby="pfName"><div class="pf" id="pf"></div></dialog>
@@ -171,13 +165,11 @@ function drawChampions(list){
   $('list').innerHTML=list.map((c,i)=>{
     const t=Array.isArray(c.titles)?c.titles:[];const wins=num(c.wins),losses=num(c.losses);
     const first=t[0]||{title:c.lastTitle,event:(c.events||[])[0]};
-    const older=t.slice(1,3).map(x=>esc(x.title)).join('; ');
     return `<button class="champ${i===0?' top':''}" data-name="${esc(c.name)}" aria-haspopup="dialog">
       <span class="pos">${i+1}</span>
       <span class="who"><span class="name">${esc(c.name)}</span>${badge(c.rank)}</span>
       <span class="wins">${plural(wins,'win')}${losses?`<small>${plural(losses,'loss').replace('losss','losses')}</small>`:''}</span>
-      ${first.title?`<span class="title"><span class="tag ${evClass(first.event)}">${evName(first.event)}</span>${esc(first.title)}</span>`:''}
-      ${older?`<span class="older">Earlier: ${older}</span>`:''}</button>`}).join('');
+      ${first.title?`<span class="title"><span class="tag ${evClass(first.event)}">${evName(first.event)}</span>${esc(first.title)}</span>`:''}</button>`}).join('');
 }
 
 function drawStats(s){
@@ -228,7 +220,7 @@ async function load(){
     const [list,stats,feed]=await Promise.all([getJSON('/api/titles'+(event?'?event='+event:'')),getJSON('/api/stats'),getJSON('/api/matches?limit=8')]);
     window.__mekh=Object.fromEntries(((stats.bokh||{}).mekh||[]).map(m=>[m.id,m.mn]));
     live=true;
-    $('status').innerHTML=`<b>● Live</b> from MongoDB. ${plural(num(stats.champions),'champion')}, ${plural(num(stats.matches),'match').replace('matchs','matches')} played.`;
+    $('status').textContent='';
     drawChampions(list);drawStats(stats);drawFeed(feed);
   }catch(e){live=false;$('status').innerHTML='<b class="bad">● Offline.</b> The Hall can\'t reach its database right now. It tries again every 6 seconds.'}
 }

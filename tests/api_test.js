@@ -253,6 +253,24 @@ function req(port, method, path, body, headers = {}) {
   for (let i = 0; i < 3; i++) last = await req(port, "POST", "/api/matches", match(), { "X-Vercel-Forwarded-For": "6.6.6.6" });
   assert.strictEqual(last.status, 429, "21st match in a minute is blocked");
 
+  // ---------------------------------------------------------------- browser origins (no cross-site spam)
+  r = await req(port, "POST", "/api/titles", { name: "Evil", title: "t" }, { Origin: "https://evil.example", "X-Vercel-Forwarded-For": "5.5.5.5" });
+  assert.strictEqual(r.status, 403, "another website can't post results");
+  assert(!r.headers["access-control-allow-origin"], "no CORS for other websites");
+  r = await req(port, "GET", "/api/titles", null, { Origin: "https://naadam-chaos.vercel.app" });
+  assert.strictEqual(r.headers["access-control-allow-origin"], "https://naadam-chaos.vercel.app", "our site is allowed");
+  r = await req(port, "GET", "/api/titles", null, { Origin: "https://naadam-chaos-abc123-acmne1.vercel.app" });
+  assert.strictEqual(r.status, 200, "Vercel previews are allowed");
+  r = await req(port, "GET", "/api/titles", null, { Origin: "https://naadam-chaos.vercel.app.evil.com" });
+  assert(!r.headers["access-control-allow-origin"], "look-alike domains are not allowed");
+  r = await req(port, "OPTIONS", "/api/matches", null, { Origin: "https://evil.example" });
+  assert.strictEqual(r.status, 403, "preflight from another website is refused");
+  r = await req(port, "POST", "/api/titles", { name: "Local", title: "t" }, { "X-Vercel-Forwarded-For": "5.5.5.6" });
+  assert.strictEqual(r.status, 201, "no Origin (Godot editor, same-site) still works");
+  r = await req(port, "POST", "/api/titles", { name: "Same", title: "t" }, { Origin: "https://naadam.example.mn", Host: "naadam.example.mn", "X-Vercel-Forwarded-For": "5.5.5.7" });
+  assert.strictEqual(r.status, 201, "a page on its own custom domain can post");
+  let t1 = Date.now(); app.parseMatch({ event: "bokh", winner: { name: "a".repeat(100000) }, loser: { name: "b" } }); assert(Date.now() - t1 < 200, "huge names are cut fast");
+
   server.close();
   console.log("API OK");
 })().catch((e) => { console.error("FAIL:", e.message); process.exit(1); });

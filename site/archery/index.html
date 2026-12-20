@@ -12,8 +12,7 @@
 <link rel="icon" type="image/png" href="/index.icon.png">
 <link rel="apple-touch-icon" href="/index.apple-touch-icon.png">
 <meta property="og:title" content="Sur Kharvaa archery · Naadam Chaos">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
 /* VOICE: loud, happy Naadam festival, game first
    IDEA: you stand on the archery field, bow in hand, judges singing by the sur wall
@@ -150,8 +149,8 @@ button.go{box-shadow:0 5px 0 var(--red-dk)}button.go:focus-visible{outline-color
   </ul>
   <div class="sub">How good is Бат?</div>
   <div class="diffs" id="diffs"><button data-k="1.7">Easy</button><button data-k="1" aria-pressed="true">Normal</button><button data-k="0.6">Hard</button></div>
-  <div class="sub">Your name (for the Hall of Titles)</div>
-  <input id="pname" maxlength="24" placeholder="Your name">
+  <div class="sub">Nickname (shown publicly in the Hall of Titles)</div>
+  <input id="pname" maxlength="24" placeholder="Nickname, not your full name" autocomplete="off">
   <p id="best"></p>
   <p class="sub">3 rounds (40 m, 60 m, 75 m) · 4 arrows each · against Бат (CPU)</p>
   <button class="go" id="start">Start shooting</button>
@@ -173,6 +172,7 @@ button.go{box-shadow:0 5px 0 var(--red-dk)}button.go:focus-visible{outline-color
   <p id="hallMsg" class="sub"></p>
   <button class="go" id="eB">Rematch</button>
   <p style="margin-top:12px"><a href="/hall/">Hall of Titles</a> · <a href="/bokh/">Bökh (wrestling)</a> · <a href="/">Start screen</a></p>
+  <p style="margin:4px 0 0;font-size:14px"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
 </div></div>
 <div id="err"></div>
 

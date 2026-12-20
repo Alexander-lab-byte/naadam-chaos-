@@ -32,14 +32,26 @@ app.disable("x-powered-by");
 // strict: only objects/arrays. Small limit: a match report is about 1 KB.
 app.use(express.json({ limit: "8kb", strict: true }));
 
-// Allow the game (also when run from the Godot editor) to call the API.
+// Who may call the API from a browser: only our own pages (the live site, its
+// Vercel previews and a local test server). Pages on the same site need no CORS;
+// the Godot editor is not a browser, so it sends no Origin at all.
+// Other websites get no CORS headers and their POSTs are refused (no cross-site spam).
+const OK_ORIGIN = /^(https:\/\/naadam-chaos(-[a-z0-9-]+)?\.vercel\.app|http:\/\/localhost(:[0-9]{1,5})?)$/;
 app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  const origin = typeof req.headers.origin === "string" ? req.headers.origin : "";
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "");
+  const sameSite = !!host && (origin === "https://" + host || origin === "http://" + host); // also a custom domain
+  const allowed = !origin || sameSite || OK_ORIGIN.test(origin);
+  if (origin && allowed) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  }
+  res.setHeader("Vary", "Origin");
   res.setHeader("Cache-Control", "no-store"); // live data: never cache (also stops cache poisoning)
   res.setHeader("X-Content-Type-Options", "nosniff");
-  if (req.method === "OPTIONS") return res.sendStatus(204);
+  if (req.method === "OPTIONS") return res.sendStatus(allowed ? 204 : 403);
+  if (req.method === "POST" && !allowed) return res.status(403).json({ error: "Not allowed from this website" });
   next();
 });
 

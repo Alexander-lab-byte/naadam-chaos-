@@ -136,6 +136,17 @@ ones, the rounds must add up to the score, names are cleaned, and nothing from t
 
 Tests (no MongoDB needed): `node tests/api_test.js` → `API OK`.
 
+## Security and privacy
+
+- **Privacy and Terms:** `/privacy/` and `/terms/` say what is saved (nickname + match facts, public in the Hall), that there are no cookies, ads or analytics, and how to get a name removed (tell the team or open a GitHub issue).
+- **Only our pages can call the API from a browser:** `api/index.js` answers CORS only for `naadam-chaos*.vercel.app`, `localhost` and the page's own domain. POSTs from other websites get `403`.
+- **Input is checked on the server:** whitelists for events, мэх and falls, numbers only and in range, scores must make sense, names cut to a short length, 8 kB body limit, no `$` keys reach MongoDB, short error answers without stack traces.
+- **Spam limits:** 20 match saves and 10 title saves per minute per IP. The counters delete themselves after 2 minutes; IPs are never stored with matches.
+- **Safe output:** every name and title is escaped before it goes into the Hall page (no HTML injection).
+- **Headers (`vercel.json`):** Content-Security-Policy (only our own scripts, fonts and API; Godot needs `wasm-unsafe-eval`/`unsafe-eval`), no framing by other sites, `nosniff`, Referrer-Policy, Permissions-Policy (no camera, mic, location), COOP.
+- **Secrets:** `MONGODB_URI` lives only in Vercel environment variables, never in the repo or the browser.
+- **Packages:** `npm audit --omit=dev` is clean (MongoDB driver 7.10, Node 22).
+
 ## Graphics for the browser
 The website uses Godot's simpler WebGL renderer (no SSAO). To keep the game rich there:
 - **Ink outline + rim light on the wrestlers** (like the brown ink of the menus and the loading screen), so they pop

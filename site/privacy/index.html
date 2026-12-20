@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy · Naadam Chaos</title>
+<meta name="theme-color" content="#160c08">
+<link rel="icon" type="image/png" href="/index.icon.png">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{--night:#160c08;--ember:#24140e;--edge:#4a2c1d;--cream:#fff3de;--muted:#d6bea0;--red:#e0303b;--gold:#ffb400}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--cream);font:18px/1.6 "Alegreya Sans",system-ui,sans-serif}
+a{color:var(--gold)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px clamp(20px,6vw,80px);border-bottom:1px solid var(--edge)}
+.brand{font-family:"Alegreya SC",serif;font-weight:800;font-size:22px;color:var(--cream);text-decoration:none}
+.brand span{color:var(--gold)}
+.top nav a{color:var(--cream);text-decoration:none;font-weight:700;margin-left:16px}
+.top nav a:hover,.top nav a[aria-current=page]{color:var(--gold)}
+main{max-width:720px;padding:32px clamp(20px,6vw,80px) 56px}
+h1{font-family:"Alegreya SC",serif;font-weight:800;font-size:clamp(40px,7vw,56px);line-height:1.05;margin:0 0 6px;color:var(--gold)}
+.date{color:var(--muted);margin:0 0 28px}
+h2{font-family:"Alegreya SC",serif;font-weight:800;font-size:26px;margin:32px 0 8px}
+ul{padding-left:22px}li{margin:4px 0}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="/">Naadam <span>Chaos</span></a><nav aria-label="Site"><a href="/privacy/" aria-current="page">Privacy</a><a href="/terms/">Terms</a></nav></header>
+<main>
+<h1>Privacy</h1>
+<p class="date">Last updated 20 December 2026</p>
+
+<p>Naadam Chaos is a free game made by students as a class hackathon project. This page says what the game saves, why, and how to have it removed.</p>
+
+<h2>What we save</h2>
+<p>Only when you finish a match:</p>
+<ul>
+  <li>The <b>nickname</b> you type. It is shown publicly in the Hall of Titles, together with your titles, wins, losses and rank.</li>
+  <li><b>Match facts:</b> the event, the score, how each round ended (knee, elbow or back), which technique (мэх) won it, round times and palm saves. For archery: arrows shot, hits and judges hit.</li>
+</ul>
+<p>We never ask for your real name, email, phone number, age, location or a password. There are no accounts.</p>
+
+<h2>Technical data</h2>
+<ul>
+  <li>To stop spam, the server counts how many results each IP address saves per minute. These counters delete themselves after about 2 minutes. Your IP address is not stored with your nickname or your matches.</li>
+  <li>The site is hosted by Vercel. Like any web host, Vercel handles each request and may keep short technical logs for security. See <a href="https://vercel.com/privacy">Vercel's privacy policy</a>.</li>
+  <li>Results are kept in a MongoDB database that only our server can reach.</li>
+</ul>
+
+<h2>Cookies and tracking</h2>
+<p>The site sets no cookies and uses no analytics, ads or trackers. Fonts are served from this site. Your browser keeps a few settings on your own device (fast mode, the archery camera setting, your best archery score and nickname). You can delete them by clearing this site's data in your browser.</p>
+
+<h2>Children</h2>
+<p>Many players are students. Please use a nickname, never your full name or anything that identifies you. If a real name ends up in the Hall of Titles, ask us and we will remove it.</p>
+
+<h2>Remove or change your data</h2>
+<p>Tell the Naadam Chaos team in class, or open an issue on <a href="https://github.com/Alexander-lab-byte/naadam-chaos-/issues">our GitHub page</a> with the nickname you used. We will delete or rename it, together with its matches, as soon as we can.</p>
+
+<h2>How long we keep it</h2>
+<p>Titles and match history stay until they are removed, so the Hall of Titles can remember champions over time.</p>
+
+<h2>Changes</h2>
+<p>If this page changes, the date at the top changes too.</p>
+</main>
+</body>
+</html>
