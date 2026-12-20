@@ -64,7 +64,8 @@ var _blob: MeshInstance3D                ## soft contact shadow on the grass
 @export var outline_width := 0.018       ## metres
 const INK := Color(0.16, 0.10, 0.07)     ## same brown ink as the menus
 static var _outline_mat: StandardMaterial3D
-static var _blob_mat: StandardMaterial3D
+const READY_RING := preload("res://shaders/ready_ring.gdshader")
+var _ring_mat: ShaderMaterial            ## contact shadow + PUSH/GRAB ready ring (one per wrestler)
 
 @onready var _head: Node3D = get_node_or_null("Head")
 @onready var _arm_l: Node3D = get_node_or_null("ArmL")
@@ -175,29 +176,17 @@ func _outline() -> StandardMaterial3D:
 
 
 func _make_contact_shadow() -> void:
-	if _blob_mat == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(0.05, 0.04, 0.02, 0.55))
-		g.set_color(1, Color(0.05, 0.04, 0.02, 0.0))
-		var tex := GradientTexture2D.new()
-		tex.gradient = g
-		tex.fill = GradientTexture2D.FILL_RADIAL
-		tex.fill_from = Vector2(0.5, 0.5)
-		tex.fill_to = Vector2(1.0, 0.5)
-		tex.width = 64
-		tex.height = 64
-		_blob_mat = StandardMaterial3D.new()
-		_blob_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_blob_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_blob_mat.albedo_texture = tex
-		_blob_mat.disable_receive_shadows = true
+	_ring_mat = ShaderMaterial.new()
+	_ring_mat.shader = READY_RING
+	if _body and "body_color" in _body:
+		_ring_mat.set_shader_parameter("push_color", _body.body_color)
 	var q := QuadMesh.new()
-	q.size = Vector2(1.6, 1.6)
+	q.size = Vector2(1.9, 1.9)
 	q.orientation = PlaneMesh.FACE_Y
 	_blob = MeshInstance3D.new()
 	_blob.name = "ContactShadow"
 	_blob.mesh = q
-	_blob.material_override = _blob_mat
+	_blob.material_override = _ring_mat
 	_blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_blob.top_level = true                # stays flat on the grass while the body wobbles
 	add_child(_blob)
@@ -209,8 +198,14 @@ func _update_contact_shadow() -> void:
 	var p := _body.global_position
 	var lift := clampf((p.y - 1.0) / 1.8, 0.0, 1.0)   # flying (thrown) = smaller, lighter shadow
 	_blob.global_transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * lerpf(1.0, 0.55, lift)),
-			Vector3(p.x, 0.025, p.z))
-	_blob.transparency = lift * 0.75
+			Vector3(p.x, 0.04, p.z))
+	_ring_mat.set_shader_parameter("fade", lift * 0.75)
+	# the ready ring only shows while you can act (not in the menu or between rounds)
+	var show_ring: bool = _body.has_method("push_ready") and not _body.is_out and not _body.is_thrown
+	_ring_mat.set_shader_parameter("ring_alpha", 1.0 if show_ring else 0.0)
+	if show_ring:
+		_ring_mat.set_shader_parameter("push_ready", _body.push_ready())
+		_ring_mat.set_shader_parameter("grab_ready", _body.grab_ready())
 
 
 ## Bayan Khodood blessing: 0 = normal belly, 1 = big round "full stomach".

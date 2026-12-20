@@ -42,6 +42,10 @@ throw your palms down = **PALM SAVE**. It has a cooldown, so time it well.
 3. When the rival starts a technique, a **!** appears over your head. Press **GRAB** fast = **Хариулт (counter)**: you throw *him*.
 4. Tip: push and pull with the grip to make him lean, **then** throw the way he leans. Off-balance rivals fall much easier.
 5. **PUSH** while he holds you = break his grip.
+6. **No spamming.** Every move needs time to come back: push 0.9 s, a technique or counter 1.5 s, a grab at the air 0.8 s,
+   and a new grip must settle 0.45 s before a technique. The **ring under your wrestler** shows it: left half = PUSH
+   (your colour), right half = GRAB (gold). Mashing a button that is not ready = **TOO EAGER!** (that move waits 0.5 s
+   longer and you wobble). The CPU follows the same rules. Tune it in the **Anti-spam** group on the player.
 
 Each technique can land **clean** (hard fall), **partial** (you're tipping: PALM SAVE can still rescue you!) or **fail** (he dodges, зайллаа).
 

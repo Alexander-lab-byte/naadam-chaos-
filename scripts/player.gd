@@ -16,7 +16,7 @@ extends RigidBody3D
 @export var max_speed := 6.0
 @export var push_strength := 4.0         ## sideways shove (high = rival SLIDES away instead of falling)
 @export var push_range := 2.0
-@export var push_cooldown := 0.6         ## seconds between pushes
+@export var push_cooldown := 0.9         ## seconds between pushes (a grip break counts as a push)
 @export var push_tip := 8.0              ## how much a push TIPS the rival over (high = knee/elbow falls)
 @export var upright_strength := 20.0     ## higher = less wobbly
 @export var upright_damping := 4.0
@@ -37,8 +37,16 @@ extends RigidBody3D
 @export var grip_move_factor := 0.65     ## you move slower while holding
 @export var grip_max_time := 5.0         ## the zasuul breaks a grip held too long
 @export var lock_time := 1.2             ## grip held this long = locked grip (лав барьц)
-@export var mekh_cooldown := 1.0
+@export var mekh_cooldown := 1.5         ## after a technique or a counter
+@export var grab_cooldown := 0.8         ## after a grab at the air (a whiff)
+@export var grip_settle := 0.45          ## after taking a grip: settle it before a technique
 @export var dive_speed := 0.55           ## running this fast (0..1) + GRAB toward = leg dive
+
+@export_group("Anti-spam")
+## Mashing a button that is not ready = "TOO EAGER!": that move waits a bit longer.
+## The ring under each wrestler shows when PUSH (left, team colour) and GRAB (right, gold) are ready.
+@export var mash_limit := 3              ## presses while not ready before the penalty
+@export var mash_penalty := 0.5          ## extra seconds of waiting
 
 const CAPSULE_RADIUS := 0.45             ## must match CollisionShape3D in player.tscn
 const CAPSULE_HALF_SEGMENT := 0.35       ## (height 1.6 / 2) - radius
@@ -49,7 +57,7 @@ var bracing := false
 var _brace_left := 0.0
 var _brace_cd := 0.0
 var _brace_touched := false              ## were we really falling during this brace?
-var stats := {"palm_saves": 0, "pushes_landed": 0, "mekh": {}, "counters": 0}
+var stats := {"palm_saves": 0, "pushes_landed": 0, "mekh": {}, "counters": 0, "mashes": 0}
 
 signal palm_save(player)                 ## a brace that turned a fall into a recovery
 signal mekh_done(attacker, victim, id, result)   ## result: "clean", "partial", "fail"
@@ -65,6 +73,9 @@ var grip_time := 0.0
 var _lock_said := false
 var pending := {}                        ## a technique winding up: {id, t, windup, target, side}
 var _mekh_cd := 0.0
+var _grab_cd := 0.0                      ## grab whiff / grip settle wait
+var _push_mash := 0                      ## presses while PUSH was not ready
+var _grab_mash := 0                      ## presses while GRAB was not ready
 # being thrown
 var is_thrown := false
 var _fly := {}
@@ -97,6 +108,11 @@ func _physics_process(delta: float) -> void:
 	_cooldown = max(_cooldown - delta, 0.0)
 	_brace_cd = max(_brace_cd - delta, 0.0)
 	_mekh_cd = max(_mekh_cd - delta, 0.0)
+	_grab_cd = max(_grab_cd - delta, 0.0)
+	if _cooldown <= 0.0:
+		_push_mash = 0
+	if _grab_cd <= 0.0 and _mekh_cd <= 0.0:
+		_grab_mash = 0
 	_no_brace = max(_no_brace - delta, 0.0)
 	if is_thrown:
 		_update_flight(delta)
@@ -166,24 +182,63 @@ func speed_ratio() -> float:
 
 func _on_push() -> void:
 	if tilt_deg() >= brace_min_tilt:
-		start_brace()
+		start_brace()                       # palm save has its own cooldown
 		return
+	if not pending.is_empty():
+		return
+	if _cooldown > 0.0:
+		_mashed("push")
+		return
+	_cooldown = push_cooldown
 	# PUSH while the rival holds you = break his grip (барьц таслах)
 	if rival and rival.gripping:
 		rival.release_grip()
+		rival._grab_cd = maxf(rival._grab_cd, rival.grab_cooldown)   # no instant re-grip
 		Juice.pop_text("GRIP BROKEN!", global_position + Vector3.UP * 1.9, Color.LIGHT_SKY_BLUE, 60)
 	if gripping:
 		release_grip()
-	if _cooldown <= 0.0 and pending.is_empty():
-		_cooldown = push_cooldown
-		anim.play_push()
-		_push_nearby()
+	anim.play_push()
+	_push_nearby()
+
+
+## How ready PUSH / GRAB are: 0 = just used, 1 = ready (for the ring under the wrestler).
+func push_ready() -> float:
+	return 1.0 - clampf(_cooldown / maxf(push_cooldown, 0.01), 0.0, 1.0)
+
+
+func grab_ready() -> float:
+	var wait := maxf(_grab_cd / maxf(grab_cooldown, 0.01), _mekh_cd / maxf(mekh_cooldown, 0.01))
+	return 1.0 - clampf(wait, 0.0, 1.0)
+
+
+## A button pressed while its move is not ready. A few presses are fine (people
+## press early); mashing makes the move wait longer and the wrestler wobbles.
+func _mashed(kind: String) -> void:
+	if kind == "push":
+		_push_mash += 1
+		if _push_mash < mash_limit:
+			return
+		_push_mash = 0
+		_cooldown += mash_penalty
+	else:
+		_grab_mash += 1
+		if _grab_mash < mash_limit:
+			return
+		_grab_mash = 0
+		_grab_cd = maxf(_grab_cd, _mekh_cd) + mash_penalty
+	stats.mashes = stats.get("mashes", 0) + 1
+	Juice.pop_text("TOO EAGER!", global_position + Vector3.UP * 1.9, Color(1.0, 0.8, 0.45), 46)
+	var wobble := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
+	apply_torque_impulse(wobble * 0.9)
 
 
 # ---------------------------------------------------------------- grip + techniques
 
 func _on_grab(dir: Vector3) -> void:
-	if rival == null or bracing or _mekh_cd > 0.0 or not pending.is_empty():
+	if rival == null or bracing or not pending.is_empty():
+		return
+	if _mekh_cd > 0.0 or _grab_cd > 0.0:
+		_mashed("grab")                     # also stops counter-mashing: a masher misses the window
 		return
 	if rival.is_thrown or rival.is_out:
 		return
@@ -210,10 +265,12 @@ func _on_grab(dir: Vector3) -> void:
 		gripping = true
 		grip_time = 0.0
 		_lock_said = false
+		_grab_cd = grip_settle                # settle the grip before a technique
 		anim.play_grab()
 		Juice.pop_text("grip", global_position + Vector3.UP * 1.7, Color(1, 1, 1, 0.8), 36)
 	else:
 		anim.play_grab()                      # grabbed at air
+		_grab_cd = grab_cooldown              # a whiff costs time
 
 
 func _dir_kind(dir: Vector3, to: Vector3) -> String:
@@ -560,6 +617,10 @@ func reset_state() -> void:
 	thrown_by = {}
 	release_grip()
 	_mekh_cd = 0.5
+	_grab_cd = 0.0
+	_cooldown = 0.0
+	_push_mash = 0
+	_grab_mash = 0
 	_bot.counter = -1.0
 
 
@@ -583,12 +644,12 @@ func _bot_input() -> Dictionary:
 	if not rival.pending.is_empty() and rival.pending.target == self:
 		if _bot.counter < 0.0:
 			_bot.counter = randf_range(0.06, 0.3) if randf() < 0.3 else 99.0
-		if rival.pending.t > _bot.counter:
+		if rival.pending.t > _bot.counter and _grab_cd <= 0.0 and _mekh_cd <= 0.0:
 			out.grab = true
 		return out
 	_bot.counter = -1.0
 	if gripping:
-		if grip_time > _bot.plan and _mekh_cd <= 0.0:
+		if grip_time > _bot.plan and _mekh_cd <= 0.0 and _grab_cd <= 0.0:
 			_bot.plan = randf_range(0.4, 2.0)
 			var pick := randi() % 4
 			out.dir = [to, -to, to.cross(Vector3.UP) * (1 if randf() < 0.5 else -1), Vector3.ZERO][pick]
@@ -607,9 +668,10 @@ func _bot_input() -> Dictionary:
 	# stay near the middle (the zasuul pushes wanderers back anyway)
 	if _flat(global_position).length() > 4.5:
 		out.dir = (-_flat(global_position).normalized() + to).normalized()
-	if _mekh_cd <= 0.0 and dist < grab_range - 0.1 and randf() < 0.05:
+	var grab_ok := _mekh_cd <= 0.0 and _grab_cd <= 0.0
+	if grab_ok and dist < grab_range - 0.1 and randf() < 0.05:
 		out.grab = true
-	elif dist < 2.2 and dist > 1.4 and speed_ratio() > dive_speed and randf() < 0.03:
+	elif grab_ok and dist < 2.2 and dist > 1.4 and speed_ratio() > dive_speed and randf() < 0.03:
 		out.dir = to
 		out.grab = true
 	elif dist < push_range * 0.9 and _cooldown <= 0.0 and randf() < 0.008:

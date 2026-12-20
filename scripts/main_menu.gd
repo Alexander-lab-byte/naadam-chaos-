@@ -195,6 +195,7 @@ First to 3 falls wins the match.
 • Tipping over? Press [b]PUSH[/b] again: your palms slam the grass. Recover = [b]PALM SAVE![/b]
 • [b]GRAB[/b] = take a grip. Hold it = locked grip. [b]GRAB + direction[/b] = a real technique (мэх).
 • See a [color=#b3262d]"!"[/color] over your head? He is attacking. [b]GRAB[/b] fast = counter (хариулт).
+• Moves need time to come back. The ring under you shows it: [b]left = PUSH[/b], [b]right = GRAB[/b]. Mashing = [b]TOO EAGER![/b] (you wait longer).
 • The match loser is crowned [b]Bayan Khodood[/b] ("full stomach") and comes back heavier.
 
 [b][color=#b3262d]RED:[/color][/b]  WASD move · SPACE push · LEFT SHIFT grab
