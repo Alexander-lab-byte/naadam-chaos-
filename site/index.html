@@ -171,7 +171,7 @@ footer{text-align:center;color:var(--muted);font-size:14px;padding:0 16px 32px}
     if(!Array.isArray(list)||!list.length){$('track').innerHTML='<span>No champions yet. Win a match and you are the first one in the Hall.</span>';$('champ').innerHTML='Nobody yet<small>Win a match to take the title</small>';return}
     const c=list[0],r=c.rank||{};
     $('champ').innerHTML=`${esc(c.name)}<small>${esc(r.mn||'')} ${r.label?'('+esc(String(r.label).replace(/^.*\(|\)$/g,''))+')':''}, ${Number(c.wins)||0} wins</small>`;
-    const items=list.map(x=>`<span><b>${esc(x.name)}</b> ${esc((x.rank||{}).label||'')}: ${esc(x.lastTitle||'')}</span>`);
+    const items=list.map(x=>`<span><b>${esc(x.name)}</b> ${esc(x.lastTitle||'')}</span>`);
     if(stats&&stats.matches)items.unshift(`<span><b>${Number(stats.matches)}</b> matches played since the new stats began</span>`);
     $('track').innerHTML=items.join('')+items.join('');   // twice, for a seamless loop
   }).catch(()=>{$('track').innerHTML='<span>The Hall of Titles is offline right now. The games still work.</span>'});
