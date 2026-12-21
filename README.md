@@ -136,6 +136,16 @@ ones, the rounds must add up to the score, names are cleaned, and nothing from t
 
 Tests (no MongoDB needed): `node tests/api_test.js` → `API OK`.
 
+## Archery (Sur Kharvaa): wind, distances, dust devils, practice
+
+- **Wind is a direction and a speed, with gusts.** It pushes the arrow sideways (0.75 m/s² for each m/s of side wind) and longer or shorter (0.9 m/s² for each m/s along the lane). 4 m/s of side wind moves a 60 m arrow about 1.4 m. The flags, the blowing dust, the grass, the clouds and the wind arrow (up = toward the wall) all show the same wind. Between your shots it shifts a little; each round it starts from a new direction.
+- **New distances every match:** round 1 at 35–50 m, round 2 at 50–65 m, round 3 at 65–80 m. Rounds 2 and 3 move the wall up to 1.8 m sideways. Boards and lines mark every 10 m.
+- **Хуй салхи (dust devil):** on Normal (rounds 2–3) and Hard it can cross the range. An arrow that flies through it is turned (about 2° through the middle) and lifted. Бат cannot see it coming either.
+- **Difficulty:** Easy = light wind (0.5–2.5 m/s), no dust devils, a coach after each miss, the full "Read the wind" path. Normal = 1.5–4.5 m/s with gusts, part of the path. Hard = 2.5–6.5 m/s, strong gusts, wind speed hidden (read the flags), arms shake sooner, Бат reads the wind well.
+- **Misses say how the arrow missed the wall:** "0.3 m too high", "0.8 m left", or where it first hit the ground.
+- **Practice range** (button on the archery menu): free practice (distance 30–90 m, calm / light / strong / gusty wind, dust devil on or off) and 7 drills: first hit, arrow drop, side wind, head and tail wind, gusts, dust devil, "Naadam ready" (3 hits from 6 arrows at 75 m). The coach turns each miss into an aim change in the 1° marks under the crosshair ("aim 2 marks higher", "aim 1.2 m left, the wind pushed it right"). Finished drills are saved in the browser.
+- Checks: `python3 tools/archery_check.py http://localhost:8787` (Playwright + Chrome) tests the wind arrow, the physics, distances, a real match shot with and without aiming into the wind, the dust devil, Бат, the drills and the coach.
+
 ## Graphics levels (Low / Medium / High)
 
 Weak laptops and phones lagged or did not load the 3D field, so every 3D page has three levels:

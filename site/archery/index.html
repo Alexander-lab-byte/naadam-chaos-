@@ -109,6 +109,28 @@ button.go{box-shadow:0 5px 0 var(--red-dk)}button.go:focus-visible{outline-color
 #streak{color:var(--gold)}
 #msg{color:var(--cream);text-shadow:0 3px 0 var(--night),0 0 18px rgba(224,48,59,.55)}
 @media(max-width:600px){#score{min-width:168px;padding:4px 8px}#score .pts{font-size:20px}#wind{min-width:84px}#hint{font-size:12px}#skills button{min-width:0}#skills button small,#skills .st{display:none}}
+/* ---- wind, practice range, drills */
+#wind .g{font-size:12px;font-weight:700;color:var(--gold);min-height:14px}
+button.go2{font:800 18px "Alegreya Sans",sans-serif;color:var(--cream);background:transparent;border:2px solid var(--line);border-radius:6px;padding:10px 20px;min-height:48px;cursor:pointer;margin:12px 0 0 8px}
+button.go2:hover{border-color:var(--gold);color:var(--gold)}button.go2:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#prac{top:12px;left:12px;display:grid;gap:6px;min-width:236px;max-width:300px;font-size:15px}
+#prac .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;font:800 18px "Alegreya SC",serif;color:var(--gold)}
+#prac .row{display:flex;align-items:center;gap:6px}#prac .row>span{flex:1;color:var(--muted)}
+#prac button{font:700 14px "Alegreya Sans",sans-serif;color:var(--cream);background:transparent;border:2px solid var(--line);border-radius:6px;padding:3px 9px;min-height:32px;cursor:pointer}
+#prac button:hover:not([disabled]){border-color:var(--gold)}#prac button[disabled]{opacity:.4;cursor:default}
+#prac button[aria-pressed=true]{background:var(--gold);color:var(--night);border-color:var(--gold)}
+#prac b.v{min-width:52px;text-align:center;font-variant-numeric:lining-nums tabular-nums}
+#prac .wide{flex:1}#pNext{background:var(--red)!important;border-color:var(--red)!important}
+#pDrill{font-size:14px;line-height:1.35;color:var(--muted)}#pDrill b{color:var(--cream)}
+#dList{padding-left:0;list-style:none;display:grid;gap:8px;margin:14px 0}
+#dList button{width:100%;text-align:left;display:grid;grid-template-columns:28px 1fr;gap:2px 10px;padding:8px 12px;border:2px solid var(--line);border-radius:8px;background:transparent;color:var(--cream);font:700 16px "Alegreya Sans",sans-serif;cursor:pointer}
+#dList button:hover{border-color:var(--gold)}#dList button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#dList button i{grid-row:span 2;font-style:normal;font-size:20px;color:var(--gold)}#dList button small{color:var(--muted);font-weight:500}
+@media(max-width:600px){#prac{min-width:0;max-width:64vw;font-size:13px}#prac .ph{font-size:15px}}
+#prac.drill .ctl{display:none}
+/* short screens (phones on their side): smaller panels so they do not cover each other */
+@media(max-height:520px){#skills button small,#skills .st{display:none}#skills button{min-height:34px;padding:2px 8px;min-width:0}
+ #prac{gap:3px;font-size:13px;padding:6px 10px}#prac .ph{font-size:15px}#prac button{min-height:28px;padding:2px 7px}#score{gap:2px;padding:4px 10px}}
 </style>
 </head>
 <body>
@@ -119,7 +141,15 @@ button.go{box-shadow:0 5px 0 var(--red-dk)}button.go:focus-visible{outline-color
   <div class="row"><span class="h">Бат</span><span class="dots" id="dR"></span><span class="pts" id="sR">0</span></div>
   <div id="streak"></div>
 </div>
-<div id="wind" class="panel"><div style="font-size:12px;opacity:.85">Wind</div><span class="ar" id="wAr">➜</span><div class="v" id="wV">0.0 m/s</div></div>
+<div id="wind" class="panel" title="The arrow shows where the wind blows. Up = toward the sur wall."><div style="font-size:12px;opacity:.85">Wind</div><span class="ar" id="wAr">➜</span><div class="v" id="wV">0.0 m/s</div><div class="g" id="wG"></div></div>
+<div id="prac" class="panel hide" aria-label="Practice range">
+  <div class="ph">Practice range<button id="pExit" title="Back to the menu">Exit</button></div>
+  <div id="pDrill"></div>
+  <div class="row ctl"><span>Distance</span><button id="pDm" aria-label="Closer">−</button><b class="v" id="pDist">50 m</b><button id="pDp" aria-label="Further">+</button></div>
+  <div class="row ctl"><span>Wind</span><button id="pWind">Light</button><button id="pNew" title="New wind direction">New</button></div>
+  <div class="row ctl"><span>Хуй салхи</span><button id="pDevil" aria-pressed="false">Off</button></div>
+  <div class="row"><button id="pDrills" class="wide">Drills</button><button id="pNext" class="wide" hidden>Next drill</button></div>
+</div>
 <div id="cross"></div><div id="ticks"></div><button id="camBtn" class="panel">Arrow cam: ON (C)</button>
 <div id="power"><b id="pw"></b></div><div id="pwT"></div>
 <div id="skills" class="panel" aria-label="Archer skills, once per round">
@@ -140,7 +170,9 @@ button.go{box-shadow:0 5px 0 var(--red-dk)}button.go:focus-visible{outline-color
   <ul>
     <li>Click the field, then move the mouse to aim. <b>Esc</b> gives the mouse back.</li>
     <li><b>Hold</b> the left button to draw the bow. <b>Let go</b> to shoot. Hold too long and your arms shake.</li>
-    <li>Arrows drop a lot. Aim <b>above</b> the sur wall, and watch the wind flags.</li>
+    <li>Arrows drop a lot: aim <b>above</b> the sur wall. The <b>wind</b> pushes them sideways, longer or shorter. Read it from the flags, the blowing dust and the wind arrow (up = toward the wall). It gusts.</li>
+    <li>Every match puts the wall at <b>new distances</b> (35–80 m), and later rounds move it sideways.</li>
+    <li><b>Хуй салхи</b> (Normal and Hard): a dust devil can cross the range and swirl your arrow. Shoot around it, or wait.</li>
     <li>Right button or <b>Shift</b>: look closer. Keyboard: arrows/WASD aim, Space draws.</li>
     <li>Knock a sur: <b>+10</b>. Red sur: <b>+15</b>. Arrows that bounce off the ground into a sur still count.</li>
     <li>The judges stand next to the wall and sing <b>“Уухай!”</b> for hits. Hit a judge: <b>−10</b>. Pin his hat: <b>−5</b>.</li>
@@ -148,15 +180,15 @@ button.go{box-shadow:0 5px 0 var(--red-dk)}button.go:focus-visible{outline-color
     <li><b>Perfect release:</b> let go while the power bar is <b>gold</b> (just after full draw): <b>+3</b> if it hits. Hits in a row: <b>+2</b>, then <b>+5</b> each.</li>
     <li><b>Skills</b>, once per round: <b>1</b> Eagle eye (slow time), <b>2</b> Hold breath (no shaking), <b>3</b> Read the wind (see the arrow's path).</li>
   </ul>
-  <div class="sub">How good is Бат?</div>
-  <div class="diffs" id="diffs"><button data-k="1.7">Easy</button><button data-k="1" aria-pressed="true">Normal</button><button data-k="0.6">Hard</button></div>
+  <div class="sub">Difficulty</div>
+  <div class="diffs" id="diffs"><button data-d="easy" title="Light wind, no dust devils, a coach after each miss">Easy</button><button data-d="normal" aria-pressed="true" title="Real wind and gusts, dust devils in later rounds">Normal</button><button data-d="hard" title="Strong gusty wind, dust devils, wind speed hidden, Бат shoots well">Hard</button></div>
   <div class="sub">Graphics</div>
   <div class="diffs" id="gfxBtns"><button data-g="low" title="Weak laptops and phones: no shadows, less grass">Low</button><button data-g="medium" title="Most laptops">Medium</button><button data-g="high" title="Strong computers: everything on">High</button></div>
   <div class="sub">Nickname (shown publicly in the Hall of Titles)</div>
   <input id="pname" maxlength="24" placeholder="Nickname, not your full name" autocomplete="off">
   <p id="best"></p>
-  <p class="sub">3 rounds (40 m, 60 m, 75 m) · 4 arrows each · against Бат (CPU)</p>
-  <button class="go" id="start">Start shooting</button>
+  <p class="sub">3 rounds at new distances every match · 4 arrows each · against Бат (CPU). New here? The practice range has 7 short drills.</p>
+  <button class="go" id="start">Start match</button><button class="go2" id="practiceBtn">Practice range</button>
 </div></div>
 
 <div class="cover hide" id="rcard"><div class="card" style="text-align:center">
@@ -173,9 +205,15 @@ button.go{box-shadow:0 5px 0 var(--red-dk)}button.go:focus-visible{outline-color
   <div class="title" id="eTitle"></div>
   <p id="eBK"></p>
   <p id="hallMsg" class="sub"></p>
-  <button class="go" id="eB">Rematch</button>
+  <button class="go" id="eB">Rematch</button><button class="go2" id="ePrac">Practice range</button>
   <p style="margin-top:12px"><a href="/hall/">Hall of Titles</a> · <a href="/bokh/">Bökh (wrestling)</a> · <a href="/">Start screen</a></p>
   <p style="margin:4px 0 0;font-size:14px"><a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p>
+</div></div>
+<div class="cover hide" id="drills"><div class="card">
+  <h2 class="h">Practice range</h2>
+  <p class="sub">Each drill teaches one thing. Finish them and you are ready for a match. Or shoot freely and choose the distance and wind yourself.</p>
+  <ol id="dList"></ol>
+  <button class="go" id="dFree">Free practice</button><button class="go2" id="dBack">Back</button>
 </div></div>
 <div id="err"></div>
 
@@ -188,7 +226,10 @@ window.addEventListener('error',e=>{if(window.__noGL)return;const el=$('err');el
 if(!window.THREE){$('err').style.display='block';$('err').textContent='Could not load 3D library. Check your internet and reload.';throw new Error('no three')}
 const R=(a,b)=>a+Math.random()*(b-a), N=()=>(Math.random()+Math.random()+Math.random()-1.5)*2;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t;
-const G=9.8, EYE=1.6, WINDK=0.28, DIST=[40,60,75], SUR_R=0.16, SUR_H=0.32, COLS=12, ROWS=3;
+const G=9.8, EYE=1.6, SUR_R=0.16, SUR_H=0.32, COLS=12, ROWS=3;
+// Wind pushes the arrow: side wind sideways, wind along the lane longer or shorter (m/s² for each m/s of wind)
+const WK_C=0.75, WK_H=0.9;
+let DIST=[40,60,75], WALLX=[0,0,0];   // new distances, and a small sideways shift, every match
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 
 // ---------- renderer, scene, camera
@@ -269,16 +310,16 @@ Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:
 const clouds=[];for(let i=0;i<Q.clouds;i++){const c=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,fog:false,opacity:R(.75,1)}));
  const w=R(110,190);c.scale.set(w,w*.5,1);c.position.set(R(-600,600),R(110,230),R(-800,150));scene.add(c);clouds.push(c)}
 // grass (GPU sway, follows the wind)
-const grassU={time:{value:0},wind:{value:0}};
+const grassU={time:{value:0},wind:{value:new THREE.Vector2()}};
 {const n=Q.grass,bg=new THREE.BufferGeometry();
  bg.setAttribute('position',new THREE.Float32BufferAttribute([-.03,0,0, .03,0,0, .012,.5,0, -.012,.5,0, 0,1,0],3));
  bg.setAttribute('color',new THREE.Float32BufferAttribute([.18,.33,.1, .18,.33,.1, .42,.58,.22, .42,.58,.22, .72,.78,.4],3));
  bg.setIndex([0,1,2, 0,2,3, 3,2,4]);bg.computeVertexNormals();
  const gm=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
  gm.onBeforeCompile=sh=>{sh.uniforms.time=grassU.time;sh.uniforms.wind=grassU.wind;
-  sh.vertexShader='uniform float time;uniform float wind;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  sh.vertexShader='uniform float time;uniform vec2 wind;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
    vec4 gw=instanceMatrix*vec4(0.,0.,0.,1.);float bend=position.y*position.y;
-   transformed.x+=(sin(time*2.3+gw.x*.35+gw.z*.21)*.18+wind*.06)*bend;transformed.z+=cos(time*1.9+gw.x*.17)*.08*bend;`)};
+   transformed.x+=(sin(time*2.3+gw.x*.35+gw.z*.21)*.18+wind.x*.06)*bend;transformed.z+=(cos(time*1.9+gw.x*.17)*.08+wind.y*.06)*bend;`)};
  const im=new THREE.InstancedMesh(bg,gm,n),o=new THREE.Object3D(),c=new THREE.Color();let k=0;
  while(k<n){const near=k<n*.6,x=near?R(-26,26):R(-70,70),z=near?R(-60,12):R(-190,25);
   if(Math.abs(x)<4.3&&z<4&&z>-100)continue;                         // the trampled shooting lane
@@ -378,13 +419,30 @@ const snd={
   for(const [a,b,q] of [[320,760,6],[880,1220,8]]){const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(a,t0);f.frequency.setValueAtTime(a,t0+.35);f.frequency.linearRampToValueAtTime(b,t0+.6);o.connect(f).connect(out)}
   o.start(t0);lfo.start(t0);o.stop(t0+2);lfo.stop(t0+2)},
  skill(){if(!au())return;const t=AC.currentTime;tone(t,'sine',660,990,.01,.16,.35);tone(t+.08,'triangle',990,1320,.01,.08,.3)},
+ devil(){if(!au())return;const t=AC.currentTime;noise(t,'bandpass',320,.7,.6,.16,2.4);noise(t+.3,'bandpass',700,1.2,.5,.06,1.8)},
  cheer(){if(!au())return;const t=AC.currentTime;noise(t,'bandpass',1100,.6,.15,.18,1.5)},
  boo(){if(!au())return;const t=AC.currentTime;for(const f of [120,128,137])tone(t,'sawtooth',f,f*.8,.2,.05,1.1);noise(t,'lowpass',600,.5,.2,.1,1)}
 };
 
 // ---------- game state
 let phase='menu',phaseT=0,waitDur=2,round=0,turn='you',nYou=4,nRiv=4,shotYou=0,shotRiv=0,scoreYou=0,scoreRiv=0,bkYou=false,bkRiv=false;
-let wind=0,wallZ=-40,drawing=false,drawT=0,curArrow=null,yaw=0,pitch=.04,zoomHeld=false,stats=null,swayT=0;
+let wallZ=-40,wallX=0,drawing=false,drawT=0,curArrow=null,yaw=0,pitch=.04,zoomHeld=false,stats=null,swayT=0;
+// ---------- wind: a direction and a speed, with gusts on top.
+// W.dir = where it blows to: 0 = toward the sur wall, +90° = to the right. W.x, W.z = the wind right now.
+const W={x:0,z:0,spd:0,base:0,dir:0,gust:0,wob:0,ph:[0,1,2]};
+function windTick(t){const g=Math.sin(t*.9+W.ph[0])*.55+Math.sin(t*2.3+W.ph[1])*.3+Math.sin(t*5.3+W.ph[2])*.15;
+ const sp=Math.max(0,W.base*(1+W.gust*g)),d=W.dir+W.wob*Math.sin(t*.55+W.ph[1]);W.spd=sp;W.x=Math.sin(d)*sp;W.z=-Math.cos(d)*sp}
+// what moves an arrow: gravity, the wind, and a dust devil if it flies through one
+function push(pos,vel,h){vel.y-=G*h;vel.x+=W.x*WK_C*h;vel.z+=W.z*WK_H*h;
+ if(devil.on&&devil.k>0){const dx=pos.x-devil.x,dz=pos.z-devil.z,d=Math.hypot(dx,dz);
+  if(d<devil.r&&pos.y<devil.h){const t=(1-d/devil.r)*devil.k,an=devil.spin*t*h,c=Math.cos(an),sn=Math.sin(an),vx=vel.x;
+   vel.x=vx*c-vel.z*sn;vel.z=vx*sn+vel.z*c;vel.y+=t*9*h}}}   // the swirl turns the arrow's flight and lifts it
+// ---------- difficulty: wind, gusts, dust devils and how much help you get
+const DIFFS={easy:{dk:1.7,wind:[.5,2.5],gust:.12,wob:.1,devil:0,shake:2.2,path:1,mark:true,showSpeed:true,coach:true,read:[.3,1.4]},
+ normal:{dk:1,wind:[1.5,4.5],gust:.28,wob:.2,devil:.45,shake:2.2,path:.6,mark:false,showSpeed:true,coach:false,read:[.6,1.25]},
+ hard:{dk:.6,wind:[2.5,6.5],gust:.42,wob:.35,devil:.6,shake:1.7,path:.45,mark:false,showSpeed:false,coach:false,read:[.85,1.1]}};
+let DIFF='normal',practice=null,drillsDone=[];
+try{if(DIFFS[localStorage.surDiff])DIFF=localStorage.surDiff;drillsDone=JSON.parse(localStorage.surDrills||'[]')||[]}catch(e){}
 const keys={},arrows=[],hats=[],bursts=[];
 // ---------- archer skill: perfect release, streaks, and three skills (once per round)
 const PERF0=.95,PERF1=1.6;               // draw time (s) of the gold "release now" window; full draw = .9 s
@@ -396,7 +454,7 @@ function useSkill(id){const k=SK[id];if(!k||k.used||phase!=='aim'||turn!=='you')
  say(k.name,k.mn+' · '+k.tip);snd.skill();skillHud()}
 function skillHud(){for(const b of document.querySelectorAll('#skills button')){const k=SK[b.dataset.s];
  b.disabled=k.used&&k.t<=0;b.classList.toggle('on',k.t>0);b.style.setProperty('--p',k.t>0?(k.t/k.dur).toFixed(3):0)}}
-let arrowCam=true,followA=null,ts=1,camHome=true,DK=1,best=null,amb=null;
+let arrowCam=true,followA=null,ts=1,camHome=true,DK=DIFFS[DIFF].dk,best=null,amb=null;
 try{arrowCam=localStorage.surCam!=='0';best=JSON.parse(localStorage.surBest||'null')}catch(e){}
 const FP=V(0,EYE,0),UP=V(0,1,0),aimQ=new THREE.Quaternion(),aimE=new THREE.Euler(0,0,0,'YXZ'),m4=new THREE.Matrix4(),tq=new THREE.Quaternion(),camT=V(0,0,0),camL=V(0,0,0);
 // trail of your last arrow + landing ring
@@ -407,13 +465,13 @@ const pred=new THREE.Line(predG,new THREE.LineDashedMaterial({color:0xffffff,das
 // where the arrow would land: a gold mark on the sur wall (or on the grass)
 const predMark=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffd34d,transparent:true,depthTest:false,fog:false}));predMark.scale.set(.55,.55,1);predMark.visible=false;predMark.renderOrder=6;scene.add(predMark);
 function predict(p){const dir=V(0,0,-1).applyQuaternion(aimQ),pos=FP.clone().add(dir.clone().multiplyScalar(.3)).add(V(0,-.06,0)),vel=dir.multiplyScalar(26+36*p);
- const arr=predG.attributes.position.array,h=.01;let n=0;
+ const arr=predG.attributes.position.array,h=.01,far=Math.abs(wallZ)*(practice?1:DIFFS[DIFF].path),showMark=!!practice||DIFFS[DIFF].mark;let n=0;
  let mark=null;
- for(let i=0;i<3000&&n<predN;i++){vel.y-=G*h;vel.x+=wind*WINDK*h;pos.addScaledVector(vel,h);
-  if(i%2===0&&pos.distanceTo(FP)>2){arr[n*3]=pos.x;arr[n*3+1]=pos.y;arr[n*3+2]=pos.z;n++}
+ for(let i=0;i<3000&&n<predN;i++){push(pos,vel,h);pos.addScaledVector(vel,h);
+  if(i%2===0&&pos.distanceTo(FP)>2&&-pos.z<=far){arr[n*3]=pos.x;arr[n*3+1]=pos.y;arr[n*3+2]=pos.z;n++}
   if(!mark&&pos.z<=wallZ)mark=pos.clone();if(pos.y<0){if(!mark)mark=pos.clone().setY(.05);break}if(pos.z<wallZ-3)break}
  predG.attributes.position.needsUpdate=true;predG.setDrawRange(0,n);pred.computeLineDistances();
- if(mark){predMark.position.copy(mark);predMark.visible=true}else predMark.visible=false}
+ if(mark&&showMark){predMark.position.copy(mark);predMark.visible=true}else predMark.visible=false}
 const ring=new THREE.Mesh(new THREE.RingGeometry(.22,.3,24),new THREE.MeshBasicMaterial({color:0xf2b632,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.visible=false;scene.add(ring);
 function burst(p,col,n,spd){const arr=new Float32Array(n*3),vel=[];for(let i=0;i<n;i++){arr[i*3]=p.x;arr[i*3+1]=p.y;arr[i*3+2]=p.z;vel.push(V(R(-1,1)*spd,R(.4,1.5)*spd,R(-1,1)*spd))}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(arr,3));
@@ -425,31 +483,84 @@ function updBursts(dt){for(let i=bursts.length-1;i>=0;i--){const b=bursts[i];b.l
 const tk=$('ticks');tk.innerHTML=[1,2,3,4,5].map(i=>`<i${i%2?'':' style="width:22px;left:-11px"'}></i><b>${i%2?'':i}</b>`).join('');
 function setCamBtn(){$('camBtn').textContent='Arrow cam: '+(arrowCam?'ON':'OFF')+(touch?'':' (C)')}
 
-function placeWall(){mat0.position.set(0,.01,wallZ);
- for(const s of surs){s.alive=true;s.x=(s.c-(COLS-1)/2)*(2*SUR_R+.012);s.y=s.r*SUR_H+SUR_H/2;s.vy=0;s.m.position.set(s.x,s.y,wallZ);s.m.rotation.set(0,0,0)}
- pennants.forEach((p,i)=>p.position.set((i?1:-1)*3,2.2-.2,wallZ-.6));pennantPoles.forEach((p,i)=>p.position.set((i?1:-1)*3,1.1,wallZ-.6));
- for(const j of judges){j.x=j.side*R(2.8,3.6);j.z=wallZ+R(-.6,1.2);j.tx=j.x;j.tz=j.z;j.state='idle';j.g.rotation.set(0,0,0);resetHat(j)}
+// ---------- Хуй салхи: a dust devil wanders over the range and swirls the arrows that fly through it
+const devil={on:false,x:0,z:0,vx:0,vz:0,r:1.8,h:11,spin:1.4,k:0,life:0,age:0};   // spin: how fast it turns an arrow (rad/s at the middle)
+const devilN=GFX==='low'?130:GFX==='medium'?230:330,devilP=new Float32Array(devilN*3),devilS=[],devilG=new THREE.BufferGeometry();
+for(let i=0;i<devilN;i++)devilS.push({a:R(0,6.28),y:Math.random(),r:R(.3,1),s:R(2,5)});
+devilG.setAttribute('position',new THREE.BufferAttribute(devilP,3));
+const devilM=new THREE.PointsMaterial({color:0xb99c6c,size:.8,map:softTex,transparent:true,opacity:0,depthWrite:false});
+const devilPts=new THREE.Points(devilG,devilM);devilPts.frustumCulled=false;devilPts.visible=false;scene.add(devilPts);
+function spawnDevil(quiet){const side=Math.random()<.5?-1:1;
+ Object.assign(devil,{on:true,x:side*R(4,7),z:clamp(wallZ*R(.35,.7),wallZ+8,-12),vx:-side*R(.5,1.1),vz:R(-.3,.3),life:R(12,20),age:0,k:0,spin:(Math.random()<.5?-1:1)*R(1.2,1.6)});
+ devilPts.visible=true;if(!quiet){say('Хуй салхи!','A dust devil crosses the range. Shoot around it, or wait.');snd.devil()}}
+function maybeDevil(){if(practice||devil.on)return;const D=DIFFS[DIFF];if(!D.devil||(DIFF==='normal'&&round<1))return;if(Math.random()<D.devil)spawnDevil()}
+function updDevil(dt){if(!devil.on)return;devil.age+=dt;devil.k=Math.max(0,Math.min(1,devil.age/1.5,(devil.life-devil.age)/2));
+ if(devil.age>devil.life){devil.on=false;devilPts.visible=false;return}
+ devil.x+=(devil.vx+W.x*.25)*dt;devil.z=clamp(devil.z+(devil.vz+W.z*.25)*dt,wallZ+6,-8);
+ if(Math.abs(devil.x)>9)devil.vx=-Math.sign(devil.x)*Math.abs(devil.vx);
+ for(let i=0;i<devilN;i++){const p=devilS[i];p.a-=Math.sign(devil.spin)*p.s*dt*(1.5-p.y*.7);p.y+=dt*.12;if(p.y>1)p.y-=1;
+  const rr=((.2+p.y*1.1)*p.r*.75+.12)*devil.r;
+  devilP[i*3]=devil.x+Math.cos(p.a)*rr;devilP[i*3+1]=p.y*devil.h;devilP[i*3+2]=devil.z+Math.sin(p.a)*rr}
+ devilG.attributes.position.needsUpdate=true;devilM.opacity=.75*devil.k}
+// dust and chaff blowing along the field: you can see where the wind goes
+const dustN=GFX==='low'?50:GFX==='medium'?100:160,dustP=new Float32Array(dustN*3),dustG=new THREE.BufferGeometry();
+for(let i=0;i<dustN;i++){dustP[i*3]=R(-7,7);dustP[i*3+1]=R(.05,1.4);dustP[i*3+2]=R(-95,2)}
+dustG.setAttribute('position',new THREE.BufferAttribute(dustP,3));
+const dustM=new THREE.PointsMaterial({color:0xeadfc4,size:.15,map:softTex,transparent:true,opacity:0,depthWrite:false});
+const dust=new THREE.Points(dustG,dustM);dust.frustumCulled=false;scene.add(dust);
+function updDust(dt){dustM.opacity=Math.min(.9,W.spd/4);
+ for(let i=0;i<dustN;i++){const k=.75+(i%5)*.12;let x=dustP[i*3]+W.x*1.3*k*dt,z=dustP[i*3+2]+W.z*1.3*k*dt;
+  if(x>7)x-=14;if(x<-7)x+=14;if(z>2)z-=97;if(z<-95)z+=97;dustP[i*3]=x;dustP[i*3+2]=z}dustG.attributes.position.needsUpdate=true}
+// distance boards and lines every 10 m
+{const tex=t=>{const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');x.fillStyle='#f4ead2';x.fillRect(0,0,128,64);
+  x.fillStyle='#8a1c22';x.font='bold 38px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,34);const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;return tx};
+ for(let d=10;d<=90;d+=10){const b=new THREE.Mesh(new THREE.PlaneGeometry(.7,.35),new THREE.MeshBasicMaterial({map:tex(d+' m')}));b.position.set(-4.9,.55,-d);b.rotation.y=.35;scene.add(b);
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.05,.4,.05),mat(0x6b4a2e));post.position.set(-4.9,.2,-d);scene.add(post);
+  const ln=new THREE.Mesh(new THREE.PlaneGeometry(8.6,.06),new THREE.MeshBasicMaterial({color:0xf4ead2,transparent:true,opacity:.5}));ln.rotation.x=-Math.PI/2;ln.position.set(0,.012,-d);scene.add(ln)}}
+
+function placeWall(){mat0.position.set(wallX,.01,wallZ);
+ for(const s of surs){s.alive=true;s.ty=undefined;s.x=wallX+(s.c-(COLS-1)/2)*(2*SUR_R+.012);s.y=s.r*SUR_H+SUR_H/2;s.vy=0;s.m.position.set(s.x,s.y,wallZ);s.m.rotation.set(0,0,0)}
+ pennants.forEach((p,i)=>p.position.set(wallX+(i?1:-1)*3,2.2-.2,wallZ-.6));pennantPoles.forEach((p,i)=>p.position.set(wallX+(i?1:-1)*3,1.1,wallZ-.6));
+ for(const j of judges){j.x=wallX+j.side*R(2.8,3.6);j.z=wallZ+R(-.6,1.2);j.tx=j.x;j.tz=j.z;j.state='idle';j.g.rotation.set(0,0,0);resetHat(j)}
  sun.position.set(25,60,wallZ+35);sun.target.position.set(0,0,wallZ)}
 function resetHat(j){if(j.hat.parent!==j.g){j.g.add(j.hat);const k=hats.indexOf(j.hat);if(k>=0)hats.splice(k,1)}j.hat.position.set(0,1.7,0);j.hat.rotation.set(0,0,0)}
 function restack(c){const col=surs.filter(s=>s.c===c&&s.alive).sort((a,b)=>a.y-b.y);col.forEach((s,i)=>s.ty=i*SUR_H+SUR_H/2)}
 
 function startAmb(){if(amb||!au())return;const mk=(type,f,q,g)=>{const s=AC.createBufferSource();s.buffer=NB;s.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const gn=AC.createGain();gn.gain.value=g;s.connect(fl).connect(gn).connect(AC.destination);s.start();return gn};
  amb={crowd:mk('bandpass',650,.5,.035),wind:mk('lowpass',320,.7,.02)}}
-function newWind(){const m=round===0?2.5:4;wind=+(R(-1,1)*m).toFixed(1);if(amb)amb.wind.gain.setTargetAtTime(.015+Math.abs(wind)*.025,AC.currentTime,.5);
- $('wV').textContent=Math.abs(wind).toFixed(1)+' m/s';$('wAr').style.transform=`rotate(${wind<0?180:0}deg) scale(${.7+Math.abs(wind)/8})`}
+// fresh = a new round (new direction); otherwise the wind shifts a little between shots
+function newWind(fresh){const D=DIFFS[DIFF];
+ if(practice)practiceWind(fresh);
+ else if(fresh){W.dir=R(0,Math.PI*2);W.base=R(D.wind[0],D.wind[1])*([.75,1,1.15][round]||1);W.gust=D.gust*(round?1:.7);W.wob=D.wob}
+ else{W.dir+=R(-.4,.4);W.base=clamp(W.base*R(.85,1.15),D.wind[0]*.6,D.wind[1]*1.2)}
+ W.ph=[R(0,6.28),R(0,6.28),R(0,6.28)];windTick(performance.now()/1000);
+ if(amb)amb.wind.gain.setTargetAtTime(.015+W.base*.02,AC.currentTime,.5);windHud(true)}
+// the wind arrow turns with your view: up = where you look
+let windHudT=0;
+function windHud(force){const now=performance.now();if(!force&&now-windHudT<200)return;windHudT=now;
+ const rt=Math.cos(yaw)*W.x-Math.sin(yaw)*W.z,fw=-Math.sin(yaw)*W.x-Math.cos(yaw)*W.z,ang=Math.atan2(-fw,rt)*180/Math.PI,sp=W.spd;
+ $('wAr').style.transform=`rotate(${ang.toFixed(0)}deg) scale(${(.75+Math.min(sp,7)/10).toFixed(2)})`;$('wAr').style.opacity=sp<.3?.3:1;
+ $('wV').textContent=sp<.3?'calm':(practice||DIFFS[DIFF].showSpeed)?sp.toFixed(1)+' m/s':'? m/s';
+ $('wG').textContent=W.gust>=.25&&W.base>.5?'gusty':''}
+function windWords(){const sp=W.base;if(sp<.4)return 'No wind. Aim a little above the sur wall.';
+ const side=Math.sin(W.dir),along=-Math.cos(W.dir),w=[];
+ if(Math.abs(side)>.38)w.push(side>0?'from the left':'from the right');if(Math.abs(along)>.38)w.push(along<0?'at your back':'in your face');
+ return 'Wind '+w.join(', ')+((practice||DIFFS[DIFF].showSpeed)?` · ${sp.toFixed(1)} m/s`:'')}
 function dots(el,n,used){el.innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<used?'u':''}"></i>`).join('')}
 function hud(){$('streak').textContent=streakYou>=2?`${streakYou} hits in a row!`:'';$('rinfo').textContent=`Round ${round+1} / 3 · ${DIST[round]} m`;$('sY').textContent=scoreYou;$('sR').textContent=scoreRiv;dots($('dY'),nYou,shotYou);dots($('dR'),nRiv,shotRiv)}
 let msgTimer=0;function say(t,s=''){$('msg').innerHTML=t+(s?`<small>${s}</small>`:'');$('msg').classList.add('on');msgTimer=2.2}
 
-function startMatch(){scoreYou=scoreRiv=0;round=0;streakYou=streakRiv=0;stats={hits:0,red:0,bonks:0,hats:0,skips:0,windHits:0,shots:0,perfects:0,bestStreak:0,skills:0};
+function startMatch(){practice=null;$('prac').classList.add('hide');$('drills').classList.add('hide');$('score').classList.remove('hide');devil.on=false;devilPts.visible=false;
+ DIST=[Math.round(R(35,50)),Math.round(R(50,65)),Math.round(R(65,80))];WALLX=[0,+R(-1,1).toFixed(1),+R(-1.8,1.8).toFixed(1)];
+ scoreYou=scoreRiv=0;round=0;streakYou=streakRiv=0;stats={hits:0,red:0,bonks:0,hats:0,skips:0,windHits:0,devilHits:0,shots:0,perfects:0,bestStreak:0,skills:0};
  nYou=4+(bkYou?1:0);nRiv=4+(bkRiv?1:0);setupRound()}
 function setupRound(){for(const k in SK){SK[k].used=false;SK[k].t=0}skillHud();pred.visible=false;trailA=null;trailN=0;trailG.setDrawRange(0,0);ring.visible=false;followA=null;for(const a of arrows)scene.remove(a.mesh);arrows.length=0;for(const h of hats)scene.remove(h);hats.length=0;
- wallZ=-DIST[round];placeWall();shotYou=shotRiv=0;turn='you';newWind();phase='aim';phaseT=0;hud();
- say(`Round ${round+1} · ${DIST[round]} m`,round===0?'Aim a little above the sur wall':'Further away: aim higher');}
+ wallZ=-DIST[round];wallX=WALLX[round];placeWall();shotYou=shotRiv=0;turn='you';newWind(true);devil.on=false;devilPts.visible=false;phase='aim';phaseT=0;hud();
+ say(`Round ${round+1} · ${DIST[round]} m`,windWords());}
 
 // ---------- shooting
 function shoot(owner,origin,dir,speed){const m=makeArrow(owner==='you'?0xc4272f:0x7b2d8e);scene.add(m);
- const a={owner,mesh:m,pos:origin.clone(),vel:dir.clone().multiplyScalar(speed),fly:true,dead:false,skipped:false,resolved:false,wind0:wind};
+ const a={owner,mesh:m,pos:origin.clone(),vel:dir.clone().multiplyScalar(speed),fly:true,dead:false,skipped:false,resolved:false,wind0:W.spd,devil0:devil.on&&devil.k>.5};
  m.position.copy(a.pos);m.lookAt(a.pos.clone().add(a.vel));arrows.push(a);curArrow=a;phase='flying';phaseT=0;
  followA=arrowCam?a:null;if(owner==='you'){trailA=a;trailN=0;trailG.setDrawRange(0,0);ring.visible=false}
  if(owner==='you'){shotYou++;stats.shots++}else shotRiv++;hud();snd.twang(speed/62)}
@@ -463,10 +574,14 @@ function release(){if(!drawing)return;drawing=false;const p=drawPower();if(p<.12
 function solvePitch(sx,sy,d,ty,v){let lo=-.05,hi=.5;for(let k=0;k<32;k++){const p=(lo+hi)/2,t=d/(v*Math.cos(p)),y=sy+v*Math.sin(p)*t-.5*G*t*t;if(y>ty)hi=p;else lo=p}return (lo+hi)/2}
 function rivalShoot(){const alive=surs.filter(s=>s.alive);if(!alive.length){shotRiv++;return next()}
  const reds=alive.filter(s=>s.red),pool=reds.length&&Math.random()<.5?reds:alive,tg=pool[(Math.random()*pool.length)|0];
- const o=V(-2.0,1.5,.35),v=58,d=Math.hypot(tg.x-o.x,wallZ-o.z),p=solvePitch(o.x,o.y,d,tg.y,v),t=d/(v*Math.cos(p));
- const aimX=tg.x-.5*wind*WINDK*t*t*R(.3,1.1);let hx=aimX-o.x,hz=wallZ-o.z;const L=Math.hypot(hx,hz);hx/=L;hz/=L;
- const ny=N()*.014*DK,cy=Math.cos(ny),sy=Math.sin(ny),rx=hx*cy-hz*sy,rz=hx*sy+hz*cy,pp=p+N()*.005*DK;
- bat.aL.rotation.x=-1.6;shoot('rival',o,V(rx*Math.cos(pp),Math.sin(pp),rz*Math.cos(pp)).normalize(),v)}
+ const o=V(-2.0,1.5,.35),v=58,fz=o.z-wallZ,D=DIFFS[DIFF],guess=R(D.read[0],D.read[1]);   // how well Бат reads the wind
+ let a=Math.atan2(tg.x-o.x,fz),p=solvePitch(o.x,o.y,Math.hypot(tg.x-o.x,fz),tg.y,v);
+ for(let k=0;k<6;k++){const c=flyTest(o,a,p,v,W.x*guess,W.z*guess);if(!c)break;a+=(tg.x-c.x)/fz;p+=(tg.y-c.y)/fz}
+ a+=N()*.012*DK;p+=N()*.005*DK;
+ bat.aL.rotation.x=-1.6;shoot('rival',o,V(Math.sin(a)*Math.cos(p),Math.sin(p),-Math.cos(a)*Math.cos(p)),v)}
+// where an arrow crosses the sur wall line in a steady wind (Бат's aim and the tests)
+function flyTest(o,a,p,v,wx,wz){const pos=o.clone(),vel=V(Math.sin(a)*Math.cos(p),Math.sin(p),-Math.cos(a)*Math.cos(p)).multiplyScalar(v),h=.005;
+ for(let i=0;i<1600;i++){vel.y-=G*h;vel.x+=wx*WK_C*h;vel.z+=wz*WK_H*h;pos.addScaledVector(vel,h);if(pos.z<=wallZ)return {x:pos.x,y:pos.y};if(pos.y<-40)return null}return null}
 
 function knockSur(s,a){burst(V(s.x,s.y,wallZ),s.red?0xc4272f:0x9a6a3a,22,2.2);s.alive=false;s.vel.set(a.vel.x*.12+R(-1,1),R(2.5,4.5),a.vel.z*.1);s.spin.set(R(-9,9),R(-4,4),R(-9,9));s.vy=0;restack(s.c);snd.knock()}
 function hatOff(j,vel){const h=j.hat;scene.attach(h);h.userData={vel:V(vel.x*.25,2.5,vel.z*.25),spin:R(5,10),rest:false};hats.push(h)}
@@ -475,28 +590,36 @@ function result(a,o){if(a.resolved)return;a.resolved=true;const you=a.owner==='y
   const st=you?++streakYou:++streakRiv,sb=st>=3?5:st===2?2:0;if(sb){pts+=sb;small+=` · ${st} in a row +${sb}`}
   if(you&&a.perfect){pts+=3;small+=' · Perfect release +3'}small+=' · Уухай!';if(you)stats.bestStreak=Math.max(stats.bestStreak,st);
   judges.forEach((j,k)=>{if(j.state==='down')return;j.state='uukhai';j.t=0;showBub(j,'Уухай!',2);snd.uukhai(.2+k*.18,k?1.12:1)});snd.cheer();crowd.cheer=1;
-  if(you){stats.hits++;if(o.red)stats.red++;if(o.skip)stats.skips++;if(Math.abs(a.wind0)>=2.5)stats.windHits++}}
+  if(you){stats.hits++;if(o.red)stats.red++;if(o.skip)stats.skips++;if(a.wind0>=3)stats.windHits++;if(a.devil0)stats.devilHits++}}
  else if(o.type==='bonk'){pts=-10;big='BONK!';small='You hit a judge · −10';if(you)stats.bonks++;snd.boo();
   const other=judges.find(j=>j!==o.j&&j.state!=='down');if(other){other.state='miss';other.t=0;showBub(other,'Ай!',1.5)}}
  else if(o.type==='hat'){pts=-5;big='HAT PINNED!';small="The judge's hat flies away · −5";if(you)stats.hats++;snd.cheer();o.j.state='shock';o.j.t=0;showBub(o.j,'Миний малгай!',1.8)}
- else{let gap;const p=a.pos;
-  if(o.lost)gap='Lost in the sky';else if(p.z>wallZ+.3)gap=(p.z-wallZ).toFixed(1)+' m short';else if(p.z<wallZ-.3)gap=(wallZ-p.z).toFixed(1)+' m long';else gap=Math.max(.1,Math.abs(p.x)-2.05).toFixed(1)+' m '+(p.x<0?'left':'right');
+ else{let gap;const p=a.pos,c=a.cross,top=SUR_H*ROWS,half=COLS*(2*SUR_R+.012)/2;
+  // say how the arrow missed the wall itself (over it, beside it), not only where it fell
+  if(o.lost)gap='Lost in the sky';
+  else if(c&&Math.abs(c.x-wallX)>half)gap=Math.max(.1,Math.abs(c.x-wallX)-half).toFixed(1)+' m '+(c.x<wallX?'left':'right');
+  else if(c&&c.y>top)gap=Math.max(.1,c.y-top).toFixed(1)+' m too high';
+  else if((a.g0?a.g0.z:p.z)>wallZ+.3)gap=((a.g0?a.g0.z:p.z)-wallZ).toFixed(1)+' m short';else if(p.z<wallZ-.3)gap=(wallZ-p.z).toFixed(1)+' m long';else gap=Math.max(.1,Math.abs(p.x-wallX)-2.05).toFixed(1)+' m '+(p.x<wallX?'left':'right');
   big='Miss';small=gap;const j=judges.filter(j=>j.state!=='down').sort((A,B)=>Math.hypot(A.x-p.x,A.z-p.z)-Math.hypot(B.x-p.x,B.z-p.z))[0];
   const near=!o.lost&&j&&Math.hypot(j.x-p.x,j.z-p.z)<1.3;
   if(near){j.state='hop';j.t=0;showBub(j,'Хөөе!',1.6);small="Right at the judge's feet!";snd.cheer()}
   else if(j){j.state='miss';j.t=0;showBub(j,o.lost?'…?':gap.split(' ').slice(0,2).join(' '),1.8)}}
  if(o.type!=='hit'){if(you)streakYou=0;else streakRiv=0}
- if(you)scoreYou+=pts;else scoreRiv+=pts;hud();say(who+big,small);phase='wait';phaseT=0;waitDur=o.type==='miss'?1.9:2.6}
+ if(you&&(practice||DIFFS[DIFF].coach)){const tip=coach(a,o);if(tip)small+=(small?' · ':'')+tip}
+ if(you)scoreYou+=pts;else scoreRiv+=pts;hud();say(who+big,small);phase='wait';phaseT=0;waitDur=o.type==='miss'?1.9:2.6;
+ if(practice&&you){msgTimer=3.8;practiceProgress(a,o)}
+ if(you)lastShot={type:o.type,cross:a.cross?{x:a.cross.x,y:a.cross.y}:null,x:a.pos.x,z:a.pos.z,text:big+' · '+small}}
+let lastShot=null;
 function showBub(j,t,d){j.bub.textContent=t;j.bubT=d}
 
 function updateArrow(a,dt){if(!a.fly)return;const sub=10,h=dt/sub;
- for(let i=0;i<sub&&a.fly;i++){a.vel.y-=G*h;if(!a.dead)a.vel.x+=wind*WINDK*h;a.pos.addScaledVector(a.vel,h);
+ for(let i=0;i<sub&&a.fly;i++){if(!a.dead)push(a.pos,a.vel,h);else a.vel.y-=G*h;a.pos.addScaledVector(a.vel,h);if(!a.cross&&!a.dead&&a.pos.z<=wallZ)a.cross={x:a.pos.x,y:a.pos.y};
   if(!a.dead&&Math.abs(a.pos.z-wallZ)<.5){for(const s of surs){if(!s.alive)continue;const dx=a.pos.x-s.x,dz=a.pos.z-wallZ;
     if(dx*dx+dz*dz<(SUR_R+.035)**2&&a.pos.y>s.y-SUR_H/2-.02&&a.pos.y<s.y+SUR_H/2+.02){knockSur(s,a);a.dead=true;a.vel.multiplyScalar(.12);a.vel.y=1.2;result(a,{type:'hit',red:s.red,skip:a.skipped});break}}}
   if(!a.dead)for(const j of judges){if(j.state==='down'||j.state==='dive')continue;const dx=a.pos.x-j.x,dz=a.pos.z-j.z;
    if(dx*dx+dz*dz<.1&&a.pos.y<1.98&&a.pos.y>0){if(a.pos.y>1.67&&j.hat.parent===j.g){hatOff(j,a.vel);a.dead=true;a.vel.multiplyScalar(.6);result(a,{type:'hat',j})}
     else{j.state='down';j.t=0;j.fallDir=Math.sign(a.vel.z)||-1;if(j.hat.parent===j.g)hatOff(j,a.vel.clone().multiplyScalar(.3));a.dead=true;a.vel.multiplyScalar(.08);result(a,{type:'bonk',j})}break}}
-  if(a.pos.y<=0){const hs=Math.hypot(a.vel.x,a.vel.z);
+  if(a.pos.y<=0){const hs=Math.hypot(a.vel.x,a.vel.z);if(!a.g0&&!a.dead)a.g0={x:a.pos.x,z:a.pos.z,vx:a.vel.x,vy:a.vel.y,vz:a.vel.z};
    if(!a.dead&&!a.skipped&&hs>16&&-a.vel.y<hs*.2){a.pos.y=.01;a.vel.y=-a.vel.y*.25;a.vel.x*=.55;a.vel.z*=.55;a.skipped=true;burst(a.pos,0xb59a6a,10,1);snd.thunk();continue}
    a.pos.y=0;a.fly=false;if(!a.dead){a.dead=true;burst(a.pos,0xb59a6a,14,1.3);if(a===trailA){ring.position.set(a.pos.x,.02,a.pos.z);ring.visible=true}result(a,{type:'miss'});snd.thunk()}
    if(a.vel.length()<4){a.mesh.position.copy(a.pos).add(V(0,.02,0));a.mesh.rotation.set(0,R(0,6),0);a.mesh.rotateX(-1.5);return}}
@@ -512,7 +635,7 @@ function updateJudges(dt){for(const j of judges){j.t+=dt;const g=j.g;
   case 'idle':{const dx=j.tx-j.x,dz=j.tz-j.z,d=Math.hypot(dx,dz);
    if(d>.05){const s=Math.min(d,.8*dt);j.x+=dx/d*s;j.z+=dz/d*s;g.rotation.y=Math.atan2(dx,dz);const w=Math.sin(j.t*7)*.5;j.aL.rotation.set(w,0,-.1);j.aR.rotation.set(-w,0,.1)}
    else{g.rotation.y=lerp(g.rotation.y,Math.atan2(-j.x,-j.z),.1);j.aL.rotation.set(0,0,-.1);j.aR.rotation.set(0,0,.1);j.pause-=dt;
-    if(j.pause<0){j.pause=R(1.5,4);j.tx=j.side*R(2.6,4.4);j.tz=wallZ+R(-1.2,1.8)}}
+    if(j.pause<0){j.pause=R(1.5,4);j.tx=wallX+j.side*R(2.6,4.4);j.tz=wallZ+R(-1.2,1.8)}}
    g.rotation.x=lerp(g.rotation.x,0,.2);g.rotation.z=lerp(g.rotation.z,0,.2);break}
   case 'uukhai':{g.rotation.y=lerp(g.rotation.y,Math.atan2(-j.x,-j.z),.15);const w=Math.sin(j.t*9)*.25;j.aL.rotation.set(0,0,-2.75+w);j.aR.rotation.set(0,0,2.75-w);g.position.y=Math.abs(Math.sin(j.t*6))*.06;if(j.t>2)j.state='idle';break}
   case 'hop':{const u=j.t<.9?Math.abs(Math.sin(j.t*10))*.35:0;g.position.y=u;j.aL.rotation.set(0,0,-2.5);j.aR.rotation.set(0,0,2.5);if(j.t>1.6)j.state='idle';break}
@@ -520,7 +643,7 @@ function updateJudges(dt){for(const j of judges){j.t+=dt;const g=j.g;
   case 'shock':{j.aL.rotation.set(0,0,-2.4);j.aR.rotation.set(0,0,2.4);g.rotation.x=-.25*Math.min(1,j.t*4);if(j.t>1.8){j.state='idle';resetHat(j)}break}
   case 'dive':{if(j.t<.5)j.x+=j.vx*dt*(1-j.t*1.6);g.rotation.z=lerp(g.rotation.z,-Math.sign(j.vx)*1.4,.2);j.aL.rotation.set(0,0,-2.6);j.aR.rotation.set(0,0,2.6);if(j.t>1.6){j.state='getup';j.t=0}break}
   case 'down':{g.rotation.x=lerp(g.rotation.x,j.fallDir*-1.45,.25);j.aL.rotation.set(0,0,-1.2);j.aR.rotation.set(0,0,1.2);if(j.t>2.6){j.state='getup';j.t=0}break}
-  case 'getup':{g.rotation.x=lerp(g.rotation.x,0,.15);g.rotation.z=lerp(g.rotation.z,0,.15);if(j.t>.7){j.state='idle';resetHat(j);j.tx=j.side*R(2.6,4.2);j.tz=wallZ+R(-1,1.5)}break}}
+  case 'getup':{g.rotation.x=lerp(g.rotation.x,0,.15);g.rotation.z=lerp(g.rotation.z,0,.15);if(j.t>.7){j.state='idle';resetHat(j);j.tx=wallX+j.side*R(2.6,4.2);j.tz=wallZ+R(-1,1.5)}break}}
  if(j.state!=='uukhai'&&j.state!=='hop')g.position.y=0;g.position.x=j.x;g.position.z=j.z;
  // speech bubble
  if(j.bubT>0){j.bubT-=dt;const p=V(0,0,0);j.head.getWorldPosition(p);p.y+=.35;p.project(cam);
@@ -533,16 +656,17 @@ function updateSurs(dt){for(const s of surs){if(s.alive){if(s.ty!==undefined&&s.
  for(const h of hats){const u=h.userData;if(u.rest)continue;u.vel.y-=G*dt;h.position.addScaledVector(u.vel,dt);h.rotation.x+=u.spin*dt;if(h.position.y<.1){h.position.y=.1;u.rest=true;h.rotation.set(1.4,0,R(0,3))}}}
 
 function next(){const youLeft=shotYou<nYou,rivLeft=shotRiv<nRiv;bat.aL.rotation.x=-1.4;curArrow=null;
+ if(practice)return practiceNext();
  if(!youLeft&&!rivLeft)return endRound();
  if((turn==='you'&&rivLeft)||!youLeft){turn='rival';phase='rival';phaseT=0;say('Бат is shooting…')}
- else{turn='you';newWind();phase='aim';phaseT=0}}
+ else{turn='you';newWind();phase='aim';phaseT=0;maybeDevil()}}
 function endRound(){phase='card';if(document.pointerLockElement)document.exitPointerLock();
  $('rcT').textContent=`Round ${round+1} done · ${DIST[round]} m`;$('rcS').textContent=`${scoreYou} — ${scoreRiv}`;
- $('rcN').textContent=round<2?`Next: ${DIST[round+1]} m. The wind gets stronger.`:'Last round done. Time for titles!';$('rcB').textContent=round<2?'Next round':'See results';$('rcard').classList.remove('hide')}
+ $('rcN').textContent=round<2?`Next: ${DIST[round+1]} m${WALLX[round+1]?`, the wall moves ${Math.abs(WALLX[round+1])} m ${WALLX[round+1]<0?'left':'right'}`:''}. The wind gets stronger.`:'Last round done. Time for titles!';$('rcB').textContent=round<2?'Next round':'See results';$('rcard').classList.remove('hide')}
 function endMatch(){phase='end';const youWin=scoreYou>scoreRiv,tie=scoreYou===scoreRiv,total=(nYou*10)||1,pct=scoreYou/total;
  let rank=pct>=.75?'Улсын Мэргэн (State Marksman)':pct>=.5?'Мэргэн (Marksman)':pct>=.25?'Tickler of the Sur':'Friend of the Grass';
  const ph=[];if(stats.red>=2)ph.push('Whose Arrows Find the Red Sur');if(stats.skips)ph.push('Who Makes Arrows Dance on the Ground');
- if(stats.windHits>=2)ph.push('Who Reads the Wind');if(stats.hats)ph.push("Collector of Judges' Hats");if(stats.bonks)ph.push('Terror of the Uukhai Judges');
+ if(stats.devilHits)ph.push('Who Shoots Through the Whirlwind');if(stats.windHits>=2)ph.push('Who Reads the Wind');if(stats.hats)ph.push("Collector of Judges' Hats");if(stats.bonks)ph.push('Terror of the Uukhai Judges');
  if(stats.perfects>=3)ph.push('Whose Bowstring Sings');if(stats.bestStreak>=4)ph.push('Who Never Misses');
  if(!stats.bonks&&!stats.hats&&stats.hits)ph.push('Beloved by the Judges');if(!stats.hits)ph.push('Who Will Win Next Year');
  $('eTitle').textContent=[rank,...ph.slice(0,2)].join(', ')+'!';$('eS').textContent=`${scoreYou} — ${scoreRiv}`;
@@ -595,17 +719,94 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')release();if
 function toggleCam(){arrowCam=!arrowCam;try{localStorage.surCam=arrowCam?'1':'0'}catch(e){}if(!arrowCam)followA=null;setCamBtn()}
 $('camBtn').onclick=e=>{e.stopPropagation();toggleCam();$('camBtn').blur()};setCamBtn();showBest();
 for(const b of document.querySelectorAll('#skills button')){b.addEventListener('mousedown',e=>e.stopPropagation());b.onclick=e=>{e.stopPropagation();useSkill(b.dataset.s);b.blur()}}
-for(const b of document.querySelectorAll('#diffs button'))b.onclick=()=>{DK=+b.dataset.k;for(const c of document.querySelectorAll('#diffs button'))c.setAttribute('aria-pressed',c===b)};
+for(const b of document.querySelectorAll('#diffs button'))b.onclick=()=>setDiff(b.dataset.d);setDiff(DIFF);
 $('start').onclick=()=>{au();startAmb();$('menu').classList.add('hide');startMatch()};
 $('rcB').onclick=()=>{$('rcard').classList.add('hide');round++;if(round<3)setupRound();else endMatch()};
 $('eB').onclick=()=>{$('end').classList.add('hide');startMatch()};
 
+// ---------- practice range: free shooting with a coach, and drills that teach one thing at a time
+const DRILLS=[
+ {id:'first',name:'First hit',dist:40,wind:'calm',goal:1,desc:'40 m, no wind',tip:'Aim a little above the sur wall: arrows drop.'},
+ {id:'drop',name:'Arrow drop',dist:60,wind:'calm',goal:2,desc:'60 m, no wind, 2 hits',tip:'Further away needs more height. Use the marks under the crosshair.'},
+ {id:'cross',name:'Side wind',dist:50,wind:'side',goal:2,desc:'50 m, steady side wind, 2 hits',tip:'Aim into the wind: if it blows to the right, aim left of the wall.'},
+ {id:'head',name:'Head and tail wind',dist:60,wind:'along',goal:2,desc:'60 m, wind in your face or at your back, 2 hits',tip:'Wind in your face: aim higher. At your back: aim lower.'},
+ {id:'gust',name:'Gusts',dist:65,wind:'gusty',goal:2,desc:'65 m, gusty wind, 2 hits',tip:'Watch the flags and the dust. Shoot when the wind drops.'},
+ {id:'devil',name:'Хуй салхи',dist:55,wind:'light',devil:true,goal:1,desc:'55 m, a dust devil on the range, 1 hit',tip:'A dust devil swirls arrows. Shoot past it, or wait for it to move.'},
+ {id:'naadam',name:'Naadam ready',dist:75,wind:'naadam',goal:3,of:6,desc:'75 m, match wind, 3 hits from 6 arrows',tip:'Like the last round of a match. Put it all together.'}];
+const PWIND={calm:{b:0,g:0,w:0,label:'Calm'},light:{b:2,g:.12,w:.1,label:'Light'},strong:{b:4.5,g:.15,w:.12,label:'Strong'},gusty:{b:4,g:.45,w:.35,label:'Gusty'}},
+ PORDER=['calm','light','strong','gusty'];
+let prevPhase='menu';
+function practiceWind(fresh){const p=practice,m=p.drill?p.drill.wind:p.wind;
+ if(m==='side'){W.base=3.5;W.gust=.05;W.wob=.04;if(fresh)W.dir=Math.random()<.5?Math.PI/2:-Math.PI/2}
+ else if(m==='along'){W.base=4;W.gust=.05;W.wob=.04;if(fresh)W.dir=Math.random()<.5?0:Math.PI}
+ else if(m==='naadam'){if(fresh){W.dir=R(0,Math.PI*2);W.base=R(2,4.5)}else{W.dir+=R(-.4,.4);W.base=clamp(W.base*R(.85,1.15),1.5,5)}W.gust=.3;W.wob=.2}
+ else{const q=PWIND[m]||PWIND.light;W.base=q.b;W.gust=q.g;W.wob=q.w;if(fresh)W.dir=R(0,Math.PI*2);else if(m==='gusty')W.dir+=R(-.3,.3)}}
+function setDiff(d){if(!DIFFS[d])return;DIFF=d;DK=DIFFS[d].dk;try{localStorage.surDiff=d}catch(e){}
+ for(const c of document.querySelectorAll('#diffs button'))c.setAttribute('aria-pressed',c.dataset.d===d)}
+function openDrills(){prevPhase=phase;phase='card';if(document.pointerLockElement)document.exitPointerLock();
+ const L=$('dList');L.textContent='';
+ DRILLS.forEach((d,i)=>{const li=document.createElement('li'),b=document.createElement('button'),ic=document.createElement('i'),sm=document.createElement('small');
+  ic.textContent=drillsDone.includes(d.id)?'✓':String(i+1);sm.textContent=d.desc;b.append(ic,d.name,sm);b.onclick=()=>startPractice(i);li.appendChild(b);L.appendChild(li)});
+ for(const id of ['menu','end','rcard'])$(id).classList.add('hide');$('drills').classList.remove('hide')}
+function closeDrills(){$('drills').classList.add('hide');if(practice)phase=prevPhase==='card'||prevPhase==='menu'?'aim':prevPhase;else{$('menu').classList.remove('hide');phase='menu'}}
+function startPractice(i){const d=i==null?null:DRILLS[i];
+ practice={drill:d,dist:d?d.dist:(practice?practice.dist:50),wind:d?d.wind:(practice&&!practice.drill?practice.wind:'light'),devil:d?!!d.devil:false,hits:0,shots:0,recent:[],passed:false};
+ stats={hits:0,red:0,bonks:0,hats:0,skips:0,windHits:0,devilHits:0,shots:0,perfects:0,bestStreak:0,skills:0};scoreYou=scoreRiv=0;streakYou=0;shotYou=0;
+ for(const id of ['menu','drills','end','rcard','score'])$(id).classList.add('hide');$('prac').classList.remove('hide');
+ au();startAmb();practiceRange(true);say(d?d.name:'Free practice',d?d.tip:'Pick a distance and a wind. The coach tells you how to change your aim.');msgTimer=4}
+function practiceRange(fresh){const p=practice;wallZ=-p.dist;wallX=0;placeWall();for(const a of arrows)scene.remove(a.mesh);arrows.length=0;
+ trailA=null;trailN=0;trailG.setDrawRange(0,0);ring.visible=false;followA=null;curArrow=null;
+ for(const k in SK){SK[k].used=false;SK[k].t=0}skillHud();
+ newWind(fresh);devil.on=false;devilPts.visible=false;if(p.devil)spawnDevil(true);turn='you';phase='aim';phaseT=0;pracHud()}
+function practiceNext(){const p=practice;turn='you';phase='aim';phaseT=0;for(const k in SK)SK[k].used=false;skillHud();
+ if(surs.filter(x=>x.alive).length<=ROWS*COLS-10)placeWall();
+ while(arrows.length>10){const a=arrows.shift();scene.remove(a.mesh)}
+ if(p.devil&&!devil.on)spawnDevil(true);newWind(false);pracHud()}
+function practiceProgress(a,o){const p=practice,hit=o.type==='hit',d=p.drill;p.shots++;if(hit)p.hits++;p.recent.push(hit);if(p.recent.length>6)p.recent.shift();
+ if(d&&!p.passed){const ok=d.devil?hit&&a.devil0:d.of?p.recent.filter(Boolean).length>=d.goal:p.hits>=d.goal;
+  if(ok){p.passed=true;if(!drillsDone.includes(d.id)){drillsDone.push(d.id);try{localStorage.surDrills=JSON.stringify(drillsDone)}catch(e){}}
+   const nd=DRILLS[DRILLS.indexOf(d)+1];say('Drill done! ✓',nd?'Next: '+nd.name:'All drills done. You are ready for a match!');msgTimer=4.5;snd.cheer()}
+  else if(d.devil&&hit&&!a.devil0)$('msg').lastChild.textContent+=' · that one was not near the dust devil'}
+ pracHud()}
+function pracHud(){const p=practice;if(!p)return;const d=p.drill,ct=$('pDrill');
+ $('pDist').textContent=p.dist+' m';$('pWind').textContent=d?({side:'Side',along:'Along',naadam:'Match'}[d.wind]||PWIND[d.wind].label):PWIND[p.wind].label;
+ $('pDevil').textContent=p.devil?'On':'Off';$('pDevil').setAttribute('aria-pressed',p.devil);
+ for(const id of ['pDm','pDp','pWind','pNew','pDevil'])$(id).disabled=!!d;
+ ct.textContent='';const b=document.createElement('b');b.textContent=d?d.name:'Free practice';ct.appendChild(b);
+ $('prac').classList.toggle('drill',!!d);
+ ct.append(' · '+(d?`${d.dist} m · `+(d.of?`${p.recent.filter(Boolean).length} / ${d.goal} hits in the last ${d.of} arrows`:`${Math.min(p.hits,d.goal)} / ${d.goal} hits`)+(p.passed?' ✓':''):`${p.hits} hits from ${p.shots} arrows`));
+ $('pNext').hidden=!(d&&p.passed&&DRILLS[DRILLS.indexOf(d)+1])}
+function exitPractice(){practice=null;devil.on=false;devilPts.visible=false;for(const a of arrows)scene.remove(a.mesh);arrows.length=0;
+ $('prac').classList.add('hide');$('score').classList.remove('hide');$('menu').classList.remove('hide');phase='menu';
+ if(document.pointerLockElement)document.exitPointerLock();newWind(true)}
+// coach: how to change your aim, in the 1-degree marks under the crosshair (practice, and Easy matches)
+function coach(a,o){if(o.type==='hit')return 'same aim again';if(o.type!=='miss'||o.lost)return '';
+ const d=Math.abs(wallZ),top=SUR_H*ROWS,half=COLS*(2*SUR_R+.012)/2,out=[];let cy,cx;
+ if(a.cross){cy=a.cross.y;cx=a.cross.x}
+ else if(a.g0){const g=a.g0,t=Math.max(0,(g.z-wallZ)/Math.max(1,-g.vz));cy=g.vy*t-.5*G*t*t;cx=g.x+g.vx*t}   // where it would have crossed the wall line
+ else{const v=a.vel;cy=-(a.pos.z-wallZ)*Math.max(.05,Math.abs(v.y)/Math.max(1,Math.hypot(v.x,v.z)));cx=a.pos.x}
+ const up=(top/2-cy)/d*57.3,mk=n=>{const r=Math.round(Math.abs(n)*2)/2;return r<.5?'a little':r===.5?'half a mark':r===1?'1 mark':(Number.isInteger(r)?r:Math.floor(r)+'½')+' marks'};
+ if(cy<0||cy>top+.05)out.push(`aim ${mk(up)} ${up>0?'higher':'lower'}`);
+ const side=cx-wallX;if(Math.abs(side)>half+.02){out.push(`aim ${Math.abs(side).toFixed(1)} m ${side>0?'left':'right'}`);
+  if(Math.abs(W.x)>1&&Math.sign(W.x)===Math.sign(side))out.push(`the wind pushed it ${side>0?'right':'left'}`)}
+ return out.join(', ')}
+const blurAfter=f=>e=>{e.stopPropagation();f();if(e.currentTarget&&e.currentTarget.blur)e.currentTarget.blur()};
+$('practiceBtn').onclick=openDrills;$('ePrac').onclick=openDrills;$('dBack').onclick=closeDrills;$('dFree').onclick=()=>startPractice(null);
+$('pDrills').onclick=blurAfter(openDrills);$('pExit').onclick=blurAfter(exitPractice);
+$('pNext').onclick=blurAfter(()=>{const d=practice&&practice.drill;if(d)startPractice(DRILLS.indexOf(d)+1)});
+$('pDm').onclick=blurAfter(()=>{practice.dist=Math.max(30,practice.dist-5);practiceRange(false)});
+$('pDp').onclick=blurAfter(()=>{practice.dist=Math.min(90,practice.dist+5);practiceRange(false)});
+$('pWind').onclick=blurAfter(()=>{practice.wind=PORDER[(PORDER.indexOf(practice.wind)+1)%PORDER.length];newWind(true);pracHud()});
+$('pNew').onclick=blurAfter(()=>{newWind(true);pracHud()});
+$('pDevil').onclick=blurAfter(()=>{practice.devil=!practice.devil;if(practice.devil)spawnDevil(true);else{devil.on=false;devilPts.visible=false}pracHud()});
+for(const id of ['prac','drills'])$(id).addEventListener('mousedown',e=>e.stopPropagation());
+
 function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();placeWall();newWind();hud();
+addEventListener('resize',resize);resize();placeWall();newWind(true);hud();
 
 // ---------- main loop
 let last=performance.now(),time=0;const crowdO=new THREE.Object3D();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;phaseT+=dt;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;phaseT+=dt;windTick(now/1000);windHud();
  // keyboard aim
  const kx=(keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0),ky=(keys.ArrowUp||keys.KeyW?-1:0)+(keys.ArrowDown||keys.KeyS?1:0);
  if((kx||ky)&&phase!=='menu')look(kx*260*dt,ky*260*dt);
@@ -613,7 +814,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;pha
  for(const k in SK)if(SK[k].t>0){SK[k].t=Math.max(0,SK[k].t-dt);if(SK[k].t===0)skillHud()}
  if(SK.eye.t>0||SK.breath.t>0||SK.wind.t>0)skillHud();
  const aimK=SK.eye.t>0?.35:1;                  // Eagle eye: time slows while aiming
- let sw=0;if(drawing){drawT+=dt*aimK;const over=Math.max(0,drawT-2.2);sw=Math.min(.035,.0012+over*.007)}
+ const SH=practice?2.2:DIFFS[DIFF].shake;let sw=0;if(drawing){drawT+=dt*aimK;const over=Math.max(0,drawT-SH);sw=Math.min(.035,.0012+over*.007)}
  if(SK.breath.t>0)sw=0;                         // Hold breath: no shaking
  swayT+=dt*aimK;const sY=sw*(Math.sin(swayT*1.7)+.6*Math.sin(swayT*4.3)),sP=sw*(Math.sin(swayT*2.1+1)+.5*Math.sin(swayT*5.1));
   aimQ.setFromEuler(aimE.set(pitch+sP,yaw+sY,0,'YXZ'));
@@ -625,9 +826,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;pha
  else{k=camHome?1:.14;cam.position.lerp(FP,k);cam.quaternion.slerp(aimQ,k);if(!camHome&&cam.position.distanceTo(FP)<.03&&cam.quaternion.angleTo(aimQ)<.02){camHome=true;cam.position.copy(FP);cam.quaternion.copy(aimQ)}}
  if(phase==='aim'&&!chase&&followA)followA=null;
  // slow motion when your followed arrow reaches the sur wall
- const slow=chase&&fa.fly&&!fa.dead&&fa.pos.z-wallZ<9&&fa.pos.z-wallZ>-2&&Math.abs(fa.pos.x)<4.5&&fa.pos.y<3;ts=lerp(ts,slow?.25:1,.25);const pdt=dt*ts;
+ const slow=chase&&fa.fly&&!fa.dead&&fa.pos.z-wallZ<9&&fa.pos.z-wallZ>-2&&Math.abs(fa.pos.x-wallX)<4.5&&fa.pos.y<3;ts=lerp(ts,slow?.25:1,.25);const pdt=dt*ts;
  const p=drawing?drawPower():0;$('pw').style.width=(p*100)+'%';$('power').style.opacity=drawing?1:0;$('pw').style.filter='';
- const gold=drawing&&drawT>=PERF0&&drawT<=PERF1,shake=drawing&&drawT>2.2;
+ const gold=drawing&&drawT>=PERF0&&drawT<=PERF1,shake=drawing&&drawT>SH;
  $('pw').style.background=gold?'#e8b62c':shake?'#6e1a1f':'var(--red)';
  $('pwT').textContent=gold?'Release now!':shake?'Arms shaking…':drawT>PERF1?'Too long: hurry':'Drawing…';$('pwT').style.opacity=drawing?1:0;
  // Read the wind: dashed path for the shot you are drawing
@@ -649,13 +850,14 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;pha
  if(phase==='wait'&&phaseT>waitDur)next();
  for(const a of arrows)updateArrow(a,pdt);
  if(trailA&&trailA.fly&&trailN<trailMax){trailG.attributes.position.setXYZ(trailN++,trailA.pos.x,trailA.pos.y,trailA.pos.z);trailG.attributes.position.needsUpdate=true;trailG.setDrawRange(0,trailN)}
- updateJudges(pdt);updateSurs(pdt);updBursts(pdt);
+ updateJudges(pdt);updateSurs(pdt);updBursts(pdt);updDevil(pdt);updDust(dt);
  if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)$('msg').classList.remove('on')}
  // flags follow the wind
- for(const f of flags){const isP=pennants.includes(f.piv);f.piv.rotation.y=wind>=0?0:Math.PI;f.piv.rotation.z=-(1-Math.min(1,Math.abs(wind)/4))*1.1*(wind>=0?1:1);
-  const arr=f.geo.attributes.position.array;for(let i=0;i<arr.length;i+=3){const x=f.base[i];arr[i+2]=Math.sin(x*4-time*(4+Math.abs(wind)*2))*.06*(x/f.w)}f.geo.attributes.position.needsUpdate=true}
- for(const c of clouds){c.position.x+=wind*.6*dt;if(c.position.x>700)c.position.x=-700;if(c.position.x<-700)c.position.x=700}
- grassU.time.value=time;grassU.wind.value+=(wind-grassU.wind.value)*Math.min(1,dt*2);
+ const fy=Math.atan2(-W.z,W.x),fdr=-(1-Math.min(1,W.spd/4.5))*1.15;   // cloth points where the wind blows, droops when calm
+ for(const f of flags){f.piv.rotation.y=fy;f.piv.rotation.z=fdr;
+  const arr=f.geo.attributes.position.array;for(let i=0;i<arr.length;i+=3){const x=f.base[i];arr[i+2]=Math.sin(x*4-time*(4+W.spd*2))*.06*(x/f.w)}f.geo.attributes.position.needsUpdate=true}
+ for(const c of clouds){c.position.x+=W.x*.6*dt;if(c.position.x>700)c.position.x=-700;if(c.position.x<-700)c.position.x=700}
+ grassU.time.value=time;{const gw=grassU.wind.value,k=Math.min(1,dt*2);gw.x+=(W.x-gw.x)*k;gw.y+=(W.z-gw.y)*k}
  // the crowd jumps when someone hits a sur
  if(crowd.cheer>.01){crowd.cheer=Math.max(0,crowd.cheer-dt*.45);const o=crowdO;
   for(let i=0;i<crowd.base.length;i++){const [x,y,z,ph]=crowd.base[i],u=Math.max(0,Math.sin(time*11+ph))*.22*crowd.cheer;
@@ -665,7 +867,14 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;pha
 requestAnimationFrame(frame);
 
 // test hook for automated checks
-window.__g={get s(){return {phaseT,waitDur,ts,camHome,fov:cam.fov,ang:cam.quaternion.angleTo(aimQ),d:cam.position.distanceTo(FP),phase,turn,scoreYou,scoreRiv,shotYou,shotRiv,round,wind,stats}},
+window.__g={get s(){return {phaseT,waitDur,ts,camHome,fov:cam.fov,ang:cam.quaternion.angleTo(aimQ),d:cam.position.distanceTo(FP),phase,turn,scoreYou,scoreRiv,shotYou,shotRiv,round,stats,
+  wind:{x:W.x,z:W.z,spd:W.spd,base:W.base,dir:W.dir},wallX,wallZ,dist:DIST.slice(),wallXs:WALLX.slice(),devil:{on:devil.on,x:devil.x,z:devil.z,k:devil.k},diff:DIFF,
+  practice:practice&&{dist:practice.dist,hits:practice.hits,shots:practice.shots,passed:practice.passed,drill:practice.drill&&practice.drill.id},
+  msg:$('msg').textContent,hud:{ar:$('wAr').style.transform,v:$('wV').textContent},drills:drillsDone.slice(),last:lastShot}},
+ aim(ya,pi){yaw=ya;pitch=pi},
+ setWind(b,deg,g){W.base=b;W.dir=deg*Math.PI/180;W.gust=g||0;W.wob=0;windTick(performance.now()/1000);windHud(true)},
+ devilAt(x,z){spawnDevil(true);Object.assign(devil,{x,z,vx:0,vz:0,age:5,life:1e6,k:1})},noDevil(){devil.on=false;devilPts.visible=false},
+ practice(i){startPractice(i)},diff(d){setDiff(d)},cross(a,p,v){return flyTest(V(0,EYE-.06,0),a,p,v||62,W.x,W.z)},
  fire(pw,ya,pi){yaw=ya;pitch=pi;cam.rotation.set(pitch,yaw,0);drawing=true;drawT=(1-Math.sqrt(1-Math.min(pw,1)))*.9;release()},
  aimFor(d){return solvePitch(0,EYE-.06,d,.5,62)},start(){$('start').click()},next(){$('rcB').click()},
  skill(id){useSkill(id)},pred(){return [pred.visible,predG.drawRange.count,predMark.visible]},get sk(){return Object.fromEntries(Object.entries(SK).map(([k,v])=>[k,{used:v.used,t:v.t}]))},
