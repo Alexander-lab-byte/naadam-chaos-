@@ -184,7 +184,7 @@ button.go{box-shadow:0 5px 0 var(--red-dk)}button.go:focus-visible{outline-color
 <script>
 {
 const $=id=>document.getElementById(id);
-window.addEventListener('error',e=>{const el=$('err');el.style.display='block';el.textContent='Error: '+e.message});
+window.addEventListener('error',e=>{if(window.__noGL)return;const el=$('err');el.style.display='block';el.textContent='Error: '+e.message});
 if(!window.THREE){$('err').style.display='block';$('err').textContent='Could not load 3D library. Check your internet and reload.';throw new Error('no three')}
 const R=(a,b)=>a+Math.random()*(b-a), N=()=>(Math.random()+Math.random()+Math.random()-1.5)*2;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t;
@@ -206,12 +206,14 @@ function gfxHelp(title,lines,retry){const m=$('menu');m.classList.remove('hide')
   const nav=document.createElement('p');nav.className='cardnav';
   for(const [label,href,fn] of [...(retry?[[retry,'#',()=>{try{ncGfx.set('low')}catch(e){}location.reload()}]]:[]),['Start screen','/'],['Hall of Titles','/hall/']]){
     const a=document.createElement('a');a.textContent=label;a.href=href;if(fn)a.onclick=e=>{e.preventDefault();fn()};nav.appendChild(a)}
-  card.appendChild(nav);for(const c of document.querySelectorAll('.cover'))if(c!==m)c.classList.add('hide')}
+  card.appendChild(nav);
+  for(const el of document.body.children)if(el!==m&&el.tagName!=='SCRIPT')el.style.display='none';   // no HUD around the help
+  document.body.style.background='#160c08'}
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:Q.aa,powerPreference:'high-performance'})}
 catch(e){gfxHelp('3D graphics are turned off',['This browser cannot draw 3D right now (WebGL).',
   'Chrome or Edge: open Settings, then System, turn on "Use graphics acceleration when available" and restart the browser.',
-  'Updating the browser or using another computer also helps.']);throw e}
+  'Updating the browser or using another computer also helps.']);window.__noGL=true;throw e}   // stop here, quietly
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>gfxHelp('The graphics card stopped the game',
   ['This computer could not keep up.',GFX==='low'?'Close other tabs and try again.':'Low graphics uses much less of it.'],GFX==='low'?'Try again':'Restart on Low graphics'),600)});
 renderer.setPixelRatio(Q.pr);
