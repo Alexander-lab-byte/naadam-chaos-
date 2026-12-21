@@ -26,11 +26,36 @@ const SHADOW_ATLAS: Array[int] = [1024, 2048, 4096]
 var level := HIGH
 var auto := false          ## true = nobody picked a level yet, gfx.js guessed it from the device
 var _scene_sized := false
+var touch := false         ## playing with a touch screen: on-screen controls (scripts/touch_controls.gd)
+var touch_forced := false  ## /bokh/?touch=1 shows them on a computer too (for tests)
+var phone := false         ## only a touch screen (phone or tablet, no mouse): bigger menu, no 2-player button
+var safe_override := Vector4(-1, 0, 0, 0)   ## tests: pretend there is a notch
 
 
 func _ready() -> void:
 	level = _initial_level()
 	print("Graphics: %s%s" % [NAMES[level], " (picked for this device)" if auto else ""])
+	touch = DisplayServer.is_touchscreen_available()
+	if OS.has_feature("web"):
+		touch_forced = str(JavaScriptBridge.eval("location.search.indexOf('touch=1') >= 0", true)) == "true"
+		phone = str(JavaScriptBridge.eval(
+				"String(matchMedia('(pointer:coarse)').matches && !matchMedia('(any-pointer:fine)').matches)", true)) == "true"
+	touch = touch or touch_forced or phone
+
+
+## The parts of the screen that a notch or rounded corners hide, in game pixels:
+## x = left, y = top, z = right, w = bottom. The game draws under them (no black bars),
+## but buttons and text stay out of them.
+func safe_margins() -> Vector4:
+	var s := get_viewport().get_visible_rect().size
+	if safe_override.x >= 0.0:
+		return safe_override
+	if OS.has_feature("web"):
+		var a = JSON.parse_string(str(JavaScriptBridge.eval(
+				"JSON.stringify(window.ncScreen ? ncScreen.safe() : [0, 0, 0, 0])", true)))
+		if a is Array and a.size() == 4:
+			return Vector4(float(a[0]) * s.x, float(a[1]) * s.y, float(a[2]) * s.x, float(a[3]) * s.y)
+	return Vector4.ZERO
 
 
 func _initial_level() -> int:

@@ -2,10 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Naadam Chaos</title>
 <meta name="description" content="Naadam Chaos: a goofy 3D party game about Mongolian Naadam. Bökh wrestling, Sur Kharvaa archery and a Hall of Titles.">
 <meta name="theme-color" content="#160c08">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Naadam Chaos">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Naadam Chaos">
 <meta property="og:title" content="Naadam Chaos">
@@ -24,9 +29,9 @@ body{margin:0;color:var(--cream);font:18px/1.5 "Alegreya Sans",system-ui,sans-se
 [hidden]{display:none!important}
 
 /* the picture fills the screen; the menu sits on the left, like the game's own menu */
-.stage{--padx:clamp(24px,7vw,112px);position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:56px var(--padx);overflow:hidden;isolation:isolate}
+.stage{--padx:clamp(24px,7vw,112px);position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:56px var(--padx);padding-left:calc(var(--padx) + env(safe-area-inset-left));padding-right:calc(var(--padx) + env(safe-area-inset-right));overflow:hidden;isolation:isolate}
 /* хээ угалз frame: double-line border whose corners roll into horn spirals (our own drawing, /ornaments/frame.svg) */
-.frame{position:absolute;inset:14px;pointer-events:none;border:48px solid transparent;border-image:url(/ornaments/frame.svg) 40 stretch;opacity:.85}
+.frame{position:absolute;inset:14px;inset:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));pointer-events:none;border:48px solid transparent;border-image:url(/ornaments/frame.svg) 40 stretch;opacity:.85}
 .art{position:absolute;inset:0;z-index:-2;background:url(/loading.jpg) 70% 40%/cover no-repeat}
 .art::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#e0303b,#ffb400);mix-blend-mode:multiply;opacity:.55}
 .shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(22,12,8,.94) 0%,rgba(22,12,8,.82) 34%,rgba(22,12,8,.15) 70%,rgba(22,12,8,.35) 100%)}
@@ -53,13 +58,13 @@ nav{display:grid;gap:12px}
 .seg input:checked+span{background:var(--gold);color:var(--night)}
 .seg input:focus-visible+span{outline:3px solid var(--gold);outline-offset:-3px}
 .seg label:hover span{color:var(--gold)}.seg input:checked+span:hover,.seg label:hover input:checked+span{color:var(--night)}
-footer{position:absolute;left:var(--padx);bottom:48px;font-size:15px;color:var(--muted)}
+footer{position:absolute;left:calc(var(--padx) + env(safe-area-inset-left));bottom:calc(48px + env(safe-area-inset-bottom));font-size:15px;color:var(--muted)}
 footer a{color:var(--muted);text-decoration:none;margin-right:16px}
 footer a:hover{color:var(--gold)}
 @media (min-width:1000px){.stage{--padx:max(112px,7vw)}}
 @media (max-width:999px){.mong{right:auto;left:calc(100% + 16px);font-size:34px}}
 @media (max-width:640px){.shade{background:linear-gradient(180deg,rgba(22,12,8,.7),rgba(22,12,8,.9))}.menu{width:100%}
-  .stage{--padx:34px}.frame{inset:8px;border-width:32px}.mong{left:auto;right:0;font-size:30px}footer{bottom:38px}}
+  .stage{--padx:34px}.frame{inset:8px;inset:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));border-width:32px}.mong{left:auto;right:0;font-size:30px}footer{bottom:calc(38px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -93,14 +98,10 @@ footer a:hover{color:var(--gold)}
     document.querySelectorAll('input[name=gfx]').forEach(r=>{r.checked=r.value===cur;
       r.addEventListener('change',()=>{if(r.checked)ncGfx.set(r.value)})});
   }catch(e){$('gfx').hidden=true}
-  // phones and tablets: wrestling needs a keyboard or gamepad, so archery is the main button
-  const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
-  if(touchOnly){const w=$('wrestle'),a=$('archery');w.classList.remove('main');a.classList.add('main');
-    a.parentNode.insertBefore(a,w);w.textContent='Wrestle (keyboard)'}
   // keys: Enter or 1 = wrestle, 2 = archery, 3 = Hall of Titles
   addEventListener('keydown',e=>{if((e.target.tagName==='INPUT'&&e.target.type!=='checkbox')||e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.code==='Enter'&&document.activeElement&&document.activeElement.tagName==='A')return;
-    const go={Enter:touchOnly?'/archery/':bokh(),Digit1:bokh(),Digit2:'/archery/',Digit3:'/hall/'}[e.code];if(go)location.href=go});
+    const go={Enter:bokh(),Digit1:bokh(),Digit2:'/archery/',Digit3:'/hall/'}[e.code];if(go)location.href=go});
 })();
 </script>
 </body>

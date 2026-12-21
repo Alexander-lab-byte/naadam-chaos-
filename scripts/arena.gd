@@ -54,6 +54,14 @@ var _match_t0 := 0                       ## when the match started (ms)
 
 func _ready() -> void:
 	Gfx.apply(self)
+	var touch_layer := CanvasLayer.new()       # on-screen controls for phones (under the menus: layer 10)
+	touch_layer.layer = 5
+	touch_layer.name = "Touch"
+	var tc := preload("res://scripts/touch_controls.gd").new()
+	tc.arena = self
+	tc.menu = $MainMenu
+	touch_layer.add_child(tc)
+	add_child(touch_layer)
 	_round_t0 = Time.get_ticks_msec()
 	_match_t0 = _round_t0
 	_start[p1] = p1.global_transform
@@ -248,7 +256,10 @@ func _crown(winner: RigidBody3D, loser: RigidBody3D, title: String) -> void:
 	Juice.confetti(loser.global_position + Vector3.UP * 1.5, 20)
 	blessed_player = loser.player_id
 	match_over.emit(_name(winner), title)
-	label.text += "\nR = rematch (Bayan Khodood gets a full stomach)  ·  H = Hall of Titles  ·  Esc = menu"
+	if Gfx.touch:
+		label.text += "\nREMATCH: Bayan Khodood comes back with a full stomach"
+	else:
+		label.text += "\nR = rematch (Bayan Khodood gets a full stomach)  ·  H = Hall of Titles  ·  Esc = menu"
 	_save_title(winner, loser, title)
 
 
@@ -352,6 +363,9 @@ func _name(p: RigidBody3D) -> String:
 
 
 func _update_controls() -> void:
+	if Gfx.touch:
+		controls_label.text = "Left thumb: move  ·  GRAB + a direction = technique  ·  II = pause"
+		return
 	var p2_text := "computer (C = let a friend play)" if p2_cpu else "arrows move · ENTER push · RIGHT SHIFT grab"
 	controls_label.text = "RED: WASD move · SPACE push · LEFT SHIFT grab      BLUE: %s      Esc: pause" % p2_text
 

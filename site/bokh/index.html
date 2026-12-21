@@ -2,10 +2,15 @@
 <html lang="en">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
 		<title>Bökh · Naadam Chaos</title>
 <meta name="description" content="Naadam Chaos: a goofy 3D party game about Mongolian Naadam. Real bökh wrestling rules, Sur Kharvaa archery and a Hall of Titles that remembers every champion.">
-<meta name="theme-color" content="#2a1d14">
+<meta name="theme-color" content="#160c08">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Naadam Chaos">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Naadam Chaos">
 <meta property="og:image" content="https://naadam-chaos.vercel.app/loading.jpg">
@@ -19,7 +24,7 @@ html, body, #canvas {
 
 body {
 	color: white;
-	background-color: black;
+	background-color: #160c08;   /* never black bars: the canvas fills the whole screen, notch areas too (viewport-fit=cover) */
 	overflow: hidden;
 	touch-action: none;
 }
@@ -65,7 +70,7 @@ body {
 #status-splash.fullsize--true {
 	height: 100%;
 	width: 100%;
-	object-fit: contain;
+	object-fit: cover;   /* the loading picture fills any screen shape, no bars */
 }
 
 #status-splash.use-filter--false {
@@ -102,6 +107,10 @@ body {
 <style>/* Loading screen: Anar's ink Naadam picture. The bar frame is drawn in the picture;
    #ink-track sits exactly inside it (numbers are pixel positions in the 1672x941 picture) and fills with ink. */
 @property --p{syntax:"<percentage>";inherits:true;initial-value:0%}body,#status{background:#2a1d14}#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh * 1672 / 941));aspect-ratio:1672/941}#stage #status-splash{position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:fill}#ink-track{position:absolute;left:calc(347 / 1672 * 100%);top:calc(857 / 941 * 100%);width:calc(1001 / 1672 * 100%);height:calc(24 / 941 * 100%);clip-path:polygon(0 0,98.6% 0,100% 50%,98.6% 100%,0 100%)}#ink-fill{position:absolute;inset:0;background:url(/ink-bar.jpg) left/100% 100%;clip-path:inset(0 calc(100% - var(--p)) 0 0);transition:--p .4s ease-out}#ink-fill.wait{animation:inkwait 1.6s ease-in-out infinite alternate}@keyframes inkwait{from{--p:4%}to{--p:14%}}#status-progress{opacity:0;pointer-events:none}#status-notice{background:#faf4e6;border-color:#d6c3a0;color:#2a1d14;font-family:"Alegreya Sans",system-ui,sans-serif}#wait-links{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100vw - 24px);background:rgba(22,12,8,.88);color:#fff3de;border:1px solid #4a2c1d;border-radius:8px;padding:6px 14px;font:500 15px/1.4 system-ui,sans-serif;text-align:center;z-index:2}#wait-links a{color:#ffb400;font-weight:700}
+@media (pointer:coarse){:root{--nc-fs-right:96px}}   /* the game's pause button sits in the top right corner */
+/* the loading picture keeps its shape (the ink bar is painted on it); the rest of the screen shows the same
+   picture, blurred and darker, so no screen shape ever gets plain bars around it */
+#status{overflow:hidden}#status::before{content:"";position:absolute;inset:-40px;background:#2a1d14 url(/loading.jpg) center/cover;filter:blur(22px) brightness(.5)}
 #status-notice,#gpu-lost .box{background:#24140e;border:1px solid #5a3a28;color:#fff3de;font:18px/1.45 "Alegreya Sans",system-ui,sans-serif;text-align:left;max-width:560px;border-radius:10px;padding:20px 22px}
 #status-notice strong,#gpu-lost strong{display:block;font:800 26px/1.15 "Alegreya SC",serif;color:#ffb400;margin-bottom:6px}
 #status-notice p,#gpu-lost p{margin:8px 0}
@@ -131,7 +140,10 @@ body {
 		<script src="/gfx.js"></script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7147900,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+if (window.ncScreen) ncScreen.auto();   // full screen on the first tap, click or key
+</script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7156872,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

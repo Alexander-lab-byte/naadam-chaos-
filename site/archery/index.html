@@ -2,10 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sur Kharvaa · Archery · Naadam Chaos</title>
 <meta name="description" content="Naadam Chaos: a goofy 3D party game about Mongolian Naadam. Real bökh wrestling rules, Sur Kharvaa archery and a Hall of Titles that remembers every champion.">
 <meta name="theme-color" content="#160c08">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Naadam Chaos">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Naadam Chaos">
 <meta property="og:image" content="https://naadam-chaos.vercel.app/loading.jpg">
@@ -24,7 +29,7 @@
  --band:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Cpath d='M0 10H4V2H12V7H8V5' fill='none' stroke='%23b3262d' stroke-width='2'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fc6ea;font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;color:var(--ink)}
-canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:crosshair}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .h{font-family:"Alegreya SC","Alegreya Sans",serif;font-weight:800;letter-spacing:.01em}
 .panel{position:fixed;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;box-shadow:0 2px 0 rgba(42,29,20,.25)}
 #score{top:12px;left:12px;display:grid;gap:4px;min-width:216px}
@@ -128,7 +133,50 @@ button.go2:hover{border-color:var(--gold);color:var(--gold)}button.go2:focus-vis
 #dList button i{grid-row:span 2;font-style:normal;font-size:20px;color:var(--gold)}#dList button small{color:var(--muted);font-weight:500}
 @media(max-width:600px){#prac{min-width:0;max-width:64vw;font-size:13px}#prac .ph{font-size:15px}}
 #prac.drill .ctl{display:none}
+/* phones with a notch: keep the panels out of the hidden corners (the 3D view fills the whole screen) */
+#score,#prac{top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left))}
+#wind{top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+#camBtn{right:calc(12px + env(safe-area-inset-right))}
+#skills{left:calc(12px + env(safe-area-inset-left));bottom:calc(56px + env(safe-area-inset-bottom))}
+#tbtns{right:calc(16px + env(safe-area-inset-right));bottom:calc(72px + env(safe-area-inset-bottom))}
+#hint{bottom:calc(16px + env(safe-area-inset-bottom))}
+.nc-fs{right:auto!important;left:50%;transform:translateX(-50%)}
 /* short screens (phones on their side): smaller panels so they do not cover each other */
+/* touch screens: the tips talk about DRAW, ZOOM and dragging, not the mouse and keys */
+.tc{display:none}
+@media (pointer:coarse){.kb{display:none!important}li.tc{display:list-item}span.tc{display:inline}}
+.opt{display:block}.opt .sub{display:block}.nick input{display:block}
+/* wide screens: the start card in two columns (settings and Start on the left, tips on the right),
+   so Start match never needs scrolling */
+@media (min-width:700px){
+ #menu .card{max-width:min(940px,94vw);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:28px;align-content:start}
+ #menu .card>*{grid-column:1}
+ #menu .card>ul{grid-column:2;grid-row:1/span 30;margin:6px 0 0;padding-left:20px;max-height:calc(92vh - 70px);overflow:auto}
+}
+/* phones on their side: two columns too, smaller title, settings on one line each */
+@media (max-height:520px) and (min-width:600px){
+ #menu .card{max-width:min(940px,96vw);display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);column-gap:20px;align-content:start;padding:18px 16px 12px}
+ #menu .card>*{grid-column:1}
+ #menu .card>ul{grid-column:2;grid-row:1/span 30;margin:4px 0 0;padding-left:18px;max-height:calc(92vh - 32px);overflow:auto;font-size:15px}
+ #menu .card .h{font-size:34px;margin:0}
+ #menu .card>p.sub{display:none}
+ #menu .opt{display:flex;align-items:center;gap:10px;margin:2px 0}
+ #menu .opt .sub{min-width:66px;font-size:15px}
+ #menu .diffs{margin:3px 0;gap:6px}#menu .diffs button{min-height:40px;padding:6px 9px;font-size:15px}
+ #menu .nick .sub{display:none}#menu .nick input{flex:1;min-width:0;margin:3px 0}
+ #menu .cardnav{gap:5px;margin:-6px 0 6px;font-size:14px}#menu .cardnav a{min-height:32px;padding:2px 8px}
+ #menu #best:empty{display:none}
+ #menu .gos button{margin-top:6px}
+ #camBtn{top:calc(12px + env(safe-area-inset-top));right:calc(136px + env(safe-area-inset-right))}
+}
+@media (max-height:380px) and (min-width:600px){#menu .card>h1+.sub{display:none}}
+/* phones on their side: the result card and the drills list fit without much scrolling */
+@media (max-height:520px){
+ #end .card{padding:16px 18px 12px}#end .h{font-size:28px;margin:0}#end .big{font-size:32px;line-height:1.1}
+ #end p{margin:3px 0}#end .title{font-size:19px;margin:2px 0}#end button.go,#end button.go2{margin-top:6px}
+ #drills .card{padding:16px 18px 12px}#drills .h{font-size:26px;margin:0 0 4px}#drills p{margin:2px 0;font-size:15px}
+}
+@media (max-height:520px) and (min-width:600px){#drills .card{max-width:min(860px,94vw)}#dList{grid-template-columns:1fr 1fr;margin:8px 0}}
 @media(max-height:520px){#skills button small,#skills .st{display:none}#skills button{min-height:34px;padding:2px 8px;min-width:0}
  #prac{gap:3px;font-size:13px;padding:6px 10px}#prac .ph{font-size:15px}#prac button{min-height:28px;padding:2px 7px}#score{gap:2px;padding:4px 10px}}
 </style>
@@ -168,27 +216,27 @@ button.go2:hover{border-color:var(--gold);color:var(--gold)}button.go2:focus-vis
   <h1 class="h">Сур харваа</h1>
   <div class="sub">Sur Kharvaa · Naadam archery in first person</div>
   <ul>
-    <li>Click the field, then move the mouse to aim. <b>Esc</b> gives the mouse back.</li>
-    <li><b>Hold</b> the left button to draw the bow. <b>Let go</b> to shoot. Hold too long and your arms shake.</li>
+    <li class="kb">Click the field, then move the mouse to aim. <b>Esc</b> gives the mouse back.</li>
+    <li class="tc">Drag on the field to aim.</li>
+    <li class="kb"><b>Hold</b> the left button to draw the bow. <b>Let go</b> to shoot. Hold too long and your arms shake.</li>
+    <li class="tc"><b>Hold DRAW</b> to draw the bow. <b>Let go</b> to shoot. Hold too long and your arms shake.</li>
     <li>Arrows drop a lot: aim <b>above</b> the sur wall. The <b>wind</b> pushes them sideways, longer or shorter. Read it from the flags, the blowing dust and the wind arrow (up = toward the wall). It gusts.</li>
     <li>Every match puts the wall at <b>new distances</b> (35–80 m), and later rounds move it sideways.</li>
     <li><b>Хуй салхи</b> (Normal and Hard): a dust devil can cross the range and swirl your arrow. Shoot around it, or wait.</li>
-    <li>Right button or <b>Shift</b>: look closer. Keyboard: arrows/WASD aim, Space draws.</li>
+    <li class="kb">Right button or <b>Shift</b>: look closer. Keyboard: arrows/WASD aim, Space draws.</li>
+    <li class="tc"><b>ZOOM</b>: look closer.</li>
     <li>Knock a sur: <b>+10</b>. Red sur: <b>+15</b>. Arrows that bounce off the ground into a sur still count.</li>
     <li>The judges stand next to the wall and sing <b>“Уухай!”</b> for hits. Hit a judge: <b>−10</b>. Pin his hat: <b>−5</b>.</li>
-    <li>The gold line shows your last arrow's path. The small marks under the crosshair help you aim the same height again. <b>C</b> turns the arrow camera on or off.</li>
+    <li>The gold line shows your last arrow's path. The small marks under the crosshair help you aim the same height again. <span class="kb"><b>C</b> turns</span><span class="tc">The <b>Arrow cam</b> button turns</span> the arrow camera on or off.</li>
     <li><b>Perfect release:</b> let go while the power bar is <b>gold</b> (just after full draw): <b>+3</b> if it hits. Hits in a row: <b>+2</b>, then <b>+5</b> each.</li>
     <li><b>Skills</b>, once per round: <b>1</b> Eagle eye (slow time), <b>2</b> Hold breath (no shaking), <b>3</b> Read the wind (see the arrow's path).</li>
   </ul>
-  <div class="sub">Difficulty</div>
-  <div class="diffs" id="diffs"><button data-d="easy" title="Light wind, no dust devils, a coach after each miss">Easy</button><button data-d="normal" aria-pressed="true" title="Real wind and gusts, dust devils in later rounds">Normal</button><button data-d="hard" title="Strong gusty wind, dust devils, wind speed hidden, Бат shoots well">Hard</button></div>
-  <div class="sub">Graphics</div>
-  <div class="diffs" id="gfxBtns"><button data-g="low" title="Weak laptops and phones: no shadows, less grass">Low</button><button data-g="medium" title="Most laptops">Medium</button><button data-g="high" title="Strong computers: everything on">High</button></div>
-  <div class="sub">Nickname (shown publicly in the Hall of Titles)</div>
-  <input id="pname" maxlength="24" placeholder="Nickname, not your full name" autocomplete="off">
+  <div class="opt"><div class="sub">Difficulty</div><div class="diffs" id="diffs"><button data-d="easy" title="Light wind, no dust devils, a coach after each miss">Easy</button><button data-d="normal" aria-pressed="true" title="Real wind and gusts, dust devils in later rounds">Normal</button><button data-d="hard" title="Strong gusty wind, dust devils, wind speed hidden, Бат shoots well">Hard</button></div></div>
+  <div class="opt"><div class="sub">Graphics</div><div class="diffs" id="gfxBtns"><button data-g="low" title="Weak laptops and phones: no shadows, less grass">Low</button><button data-g="medium" title="Most laptops">Medium</button><button data-g="high" title="Strong computers: everything on">High</button></div></div>
+  <label class="opt nick"><span class="sub">Nickname (shown publicly in the Hall of Titles)</span><input id="pname" maxlength="24" placeholder="Nickname (public)" autocomplete="off"></label>
   <p id="best"></p>
   <p class="sub">3 rounds at new distances every match · 4 arrows each · against Бат (CPU). New here? The practice range has 7 short drills.</p>
-  <button class="go" id="start">Start match</button><button class="go2" id="practiceBtn">Practice range</button>
+  <div class="gos"><button class="go" id="start">Start match</button><button class="go2" id="practiceBtn">Practice range</button></div>
 </div></div>
 
 <div class="cover hide" id="rcard"><div class="card" style="text-align:center">
@@ -218,6 +266,7 @@ button.go2:hover{border-color:var(--gold);color:var(--gold)}button.go2:focus-vis
 <div id="err"></div>
 
 <script src="/gfx.js"></script>
+<script>if(window.ncScreen)ncScreen.auto();</script>
 <script src="three.min.js"></script>
 <script>
 {

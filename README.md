@@ -14,9 +14,11 @@ A goofy party game about Mongolian **Naadam**, made with **Godot 4.7** (GDScript
 | Player 1 (red) | W A S D | Space | Left Shift |
 | Player 2 (blue) | Arrow keys | Enter | Right Shift |
 | Gamepad 1 / 2 | Left stick | A | X |
+| Phone / tablet (red) | Left thumb (the stick appears where you touch) | PUSH button | GRAB button |
 
 **C** = Player 2 human / computer. **R** = restart. **Esc** (or P, or START) = pause menu.
 After a match: **H** = Hall of Titles, **T** = archery (both are also in the pause menu).
+On a touch screen: **II** (top right) = pause menu; after a match the **REMATCH** and **MENU** buttons appear.
 
 **Real bökh rule:** you lose ONLY if your **knee, elbow or back** touches the grass. There is **no ring** and no ring-out:
 if you drift too far, the zasuul pushes you back, and if you wander far away he brings both wrestlers back to the middle.
@@ -59,6 +61,8 @@ scenes/
   player.tscn      - one wobbly wrestler (RigidBody3D)
 scripts/
   input_setup.gd   - keyboard controls for both players (change keys here)
+  touch_controls.gd - phone controls: stick, PUSH, GRAB, pause, REMATCH, MENU (same input actions as the keys)
+  gfx.gd           - graphics levels, touch screen and notch margins (autoload "Gfx")
   player.gd        - movement, wobble, push, grip, techniques, being thrown, CPU wrestler
   mekh.gd          - the techniques (мэх) table: names, chances, how each one throws
   field_builder.gd - the Naadam field: places terrain, grass, banners, gers, crowd, flags, trees, eagles
@@ -70,6 +74,7 @@ scripts/
 shaders/           - terrain, grass, sky, crowd, flag, horsehair, foliage, eagle (+ common.gdshaderinc)
 tests/
   sim_cpu.gd       - CPU vs CPU balance test (headless)
+  test_touch.gd    - phone controls: two fingers, pause, rematch, notch margins, the menu fits a phone
 assets/
   env/             - terrain.glb, naadam_props.glb, scatter.json, textures/ (made by the Blender scripts)
   models/          - Blender models go here (export as .glb)
@@ -112,7 +117,20 @@ See **[ANIMATIONS.md](ANIMATIONS.md)** – clip names, export steps, and how the
 https://naadam-chaos.vercel.app opens on a **start screen** (pick an event). The wrestling game is at `/bokh/`
 (`/bokh/?fast=1` = fast mode for slow computers), archery at `/archery/`, the Hall of Titles at `/hall/`.
 Files are in `site/`, see `site/README.md`.
-Phones: archery has touch buttons. Bökh does not yet, so it needs a keyboard or gamepad.
+Phones: both games work with touch. `/bokh/?touch=1` shows the touch buttons on a computer (for testing).
+
+### Full screen and phones
+- **Full screen:** the first tap, click or key in a game (wrestling or archery) makes the page full screen.
+  On Android it also turns the game sideways. If the player leaves full screen, a small **Full screen** button
+  brings it back (the game does not force it again).
+- **iPhone:** Safari has no full screen for web pages. The first tap shows a tip: Share, then **Add to Home
+  Screen**. From that icon the site opens without the browser bars (`manifest.webmanifest` + Apple meta tags).
+- **No black bars:** the pages use `viewport-fit=cover`, so the 3D view also fills the parts next to a notch.
+  Buttons and text stay out of the notch and the home bar (`env(safe-area-inset-*)` on the pages,
+  `Gfx.safe_margins()` in Godot). The wrestling loading screen fills the sides with the blurred picture.
+- **Phone held upright:** a card asks to turn the phone sideways.
+- **Phone menu:** bigger buttons and text, no "2 players" button (a phone has no keys for the blue wrestler).
+- **Icon:** `site/icons/` (Naadam Chaos ornament frame, not the Godot logo).
 
 ## Backend (Express + MongoDB)
 `api/index.js` runs on Vercel as one serverless function. It needs `MONGODB_URI` (set in Vercel).

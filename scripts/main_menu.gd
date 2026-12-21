@@ -36,6 +36,11 @@ var _msg_panel: PanelContainer
 var _msg_last := "\u0001"
 var _score_names: Array[Label] = []
 var _score_num: Label
+var _main_panel: PanelContainer
+var _score_chip: PanelContainer
+var _strip: PanelContainer
+var _footer: Label
+var _two_players: Button
 
 
 func _ready() -> void:
@@ -48,7 +53,33 @@ func _ready() -> void:
 	if not arena.is_node_ready():
 		await arena.ready                   # children are ready before their parent
 	_style_hud()
+	get_viewport().size_changed.connect(_apply_safe)
+	touch_changed()
 	show_panel("main" if arena.in_menu else "")
+
+
+## Called when the player switches between touch and keys (and once at the start).
+func touch_changed() -> void:
+	_footer.text = ("Touch, keyboard or gamepad  ·  II = pause in a match" if Gfx.touch
+			else "Mouse, keyboard or gamepad  ·  Esc = pause in a match")
+	_two_players.text = "2 players (keyboard)" if Gfx.touch else "2 players"
+	arena._update_controls()
+	_apply_safe()
+
+
+## Keeps menus and the HUD out of a phone's notch and rounded corners.
+func _apply_safe() -> void:
+	var m := Gfx.safe_margins()
+	_main_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE, 40)
+	_main_panel.offset_left += m.x
+	_main_panel.offset_top += m.y
+	_main_panel.offset_bottom -= m.w
+	if _score_chip:
+		_score_chip.position = Vector2(20 + m.x, 16 + m.y)
+		_strip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10 + m.w)
+		_strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_msg_last = "\u0001"      # place the message card again
 
 
 func _process(_delta: float) -> void:
@@ -125,6 +156,7 @@ func _build_main() -> Control:
 	var panel := _panel(root)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE, 40)
 	panel.custom_minimum_size.x = 500
+	_main_panel = panel
 	_add_ugalz_frame(panel)
 	var v := _vbox(panel, 6)
 	v.add_child(_band())
@@ -143,6 +175,7 @@ func _build_main() -> Control:
 	for i in 2:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.visible = i == 0 or not Gfx.phone     # a phone has no keys for the blue wrestler
 		col.add_child(_label("Red wrestler" if i == 0 else "Blue wrestler (2 players)", 16, RED if i == 0 else BLUE, true))
 		# the name is public in the Hall of Titles: ask for a nickname, not a full name
 		var le := LineEdit.new()
@@ -158,18 +191,22 @@ func _build_main() -> Control:
 
 	v.add_child(_spacer(2))
 	_button(v, "1 player vs CPU", RED, func(): _start(true))
-	_button(v, "2 players", CLEAR, func(): _start(false))
+	_two_players = _button(v, "2 players", CLEAR, func(): _start(false))
+	_two_players.visible = not Gfx.phone
 	_button(v, "How to play", CLEAR, func(): show_panel("how"))
 	_button(v, "Archery (Sur Kharvaa)", CLEAR, func(): HallApi.open_archery())
 	_button(v, "Hall of Titles", CLEAR, func(): HallApi.open_hall())
 	if OS.has_feature("web"):
 		_button(v, "All events (home)", CLEAR, func(): HallApi.open_home())
 	for b in v.get_children():     # a bit shorter, so the graphics row fits on a 720 px high screen
-		if b is Button:
-			b.custom_minimum_size.y = 44
+		if b is Button:            # (a phone has one button less, so they can be bigger for thumbs)
+			b.custom_minimum_size.y = 54 if Gfx.phone else 44
+			if Gfx.phone:
+				b.add_theme_font_size_override("font_size", 26)
 	v.add_child(_gfx_row())
 	v.add_child(_spacer(0, true))
-	v.add_child(_label("Mouse, keyboard or gamepad  ·  Esc = pause in a match", 15, MUTED))
+	_footer = _label("Mouse, keyboard or gamepad  ·  Esc = pause in a match", 20 if Gfx.phone else 15, MUTED)
+	v.add_child(_footer)
 	# Enter in the red box = 1 player game. Enter in the blue box = 2 players
 	# (someone typed a name for the blue wrestler, so a friend is playing).
 	_name_boxes[0].text_submitted.connect(func(_t): _start(_name_boxes[1].text.strip_edges() == ""))
@@ -180,15 +217,15 @@ func _build_main() -> Control:
 
 func _build_how() -> Control:
 	var root := _full_rect()
-	var panel := _center_panel(root, Vector2(820, 0))
+	var panel := _center_panel(root, Vector2(1120 if Gfx.phone else 820, 0))   # phones are wide: use it for bigger text
 	var v := _vbox(panel, 12)
 	v.add_child(_band())
 	v.add_child(_label("How to play Bökh", 40, INK, true))
 	var rt := RichTextLabel.new()
 	rt.bbcode_enabled = true
 	rt.fit_content = true
-	rt.add_theme_font_size_override("normal_font_size", 19)
-	rt.add_theme_font_size_override("bold_font_size", 19)
+	rt.add_theme_font_size_override("normal_font_size", 23 if Gfx.phone else 19)
+	rt.add_theme_font_size_override("bold_font_size", 23 if Gfx.phone else 19)
 	rt.add_theme_color_override("default_color", INK)
 	rt.add_theme_font_override("normal_font", BODY_FONT)
 	rt.add_theme_font_override("bold_font", BOLD_FONT)
@@ -204,7 +241,8 @@ First to 3 falls wins the match.
 
 [b][color=#ff5a63]RED:[/color][/b]  WASD move · SPACE push · LEFT SHIFT grab
 [b][color=#5b8ff0]BLUE:[/color][/b]  arrows move · ENTER push · RIGHT SHIFT grab
-[b]Gamepad:[/b]  stick move · A push · X grab · START pause"""
+[b]Gamepad:[/b]  stick move · A push · X grab · START pause
+[b]Phone or tablet:[/b]  left thumb moves (the stick appears where you touch) · [b]PUSH[/b] and [b]GRAB[/b] buttons on the right · [b]II[/b] = pause"""
 	v.add_child(rt)
 	_button(v, "Back", CLEAR, func(): show_panel("main"))
 	add_child(root)
@@ -247,6 +285,7 @@ func _style_hud() -> void:
 	ui.get_node("Score").visible = false
 	var chip := _hud_panel(ui, 0.94)
 	chip.position = Vector2(20, 16)
+	_score_chip = chip
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	chip.add_child(h)
@@ -278,11 +317,12 @@ func _style_hud() -> void:
 	strip.get_theme_stylebox("panel").content_margin_right = 12
 	ui.remove_child(ctl)
 	strip.add_child(ctl)
+	_strip = strip
 	ctl.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	ctl.add_theme_constant_override("outline_size", 0)
 	ctl.add_theme_color_override("font_color", INK)
 	ctl.add_theme_font_override("font", BODY_FONT)
-	ctl.add_theme_font_size_override("font_size", 15)
+	ctl.add_theme_font_size_override("font_size", 21 if Gfx.phone else 15)
 	strip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 10)
 	strip.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -321,7 +361,9 @@ func _update_hud() -> void:
 		_msg.custom_minimum_size.x = 1000
 	_msg.size = Vector2.ZERO
 	_msg_panel.size = Vector2.ZERO
-	_msg_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 64)
+	# above the controls strip; on a touch screen also above the REMATCH and MENU buttons
+	var lift := 64.0 + Gfx.safe_margins().w + (96.0 if Gfx.touch and arena.match_done else 0.0)
+	_msg_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, int(lift))
 	_msg_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_msg_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 
@@ -537,8 +579,8 @@ func _gfx_row() -> Control:
 	for i in 3:
 		var b := Button.new()
 		b.text = Gfx.LABELS[i]
-		b.custom_minimum_size = Vector2(92, 38)
-		b.add_theme_font_size_override("font_size", 18)
+		b.custom_minimum_size = Vector2(112, 50) if Gfx.phone else Vector2(92, 38)
+		b.add_theme_font_size_override("font_size", 22 if Gfx.phone else 18)
 		var on: bool = i == Gfx.level
 		var fg := NIGHT if on else INK
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
