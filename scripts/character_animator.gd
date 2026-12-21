@@ -158,7 +158,7 @@ func _style(m: BaseMaterial3D) -> BaseMaterial3D:
 	m.rim_enabled = true
 	m.rim = rim_strength
 	m.rim_tint = 0.25
-	m.next_pass = _outline()
+	m.next_pass = _outline() if Gfx.outlines() else null   # Low graphics: no ink outline (half the draws)
 	return m
 
 

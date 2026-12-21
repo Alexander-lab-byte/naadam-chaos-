@@ -136,6 +136,25 @@ ones, the rounds must add up to the score, names are cleaned, and nothing from t
 
 Tests (no MongoDB needed): `node tests/api_test.js` → `API OK`.
 
+## Graphics levels (Low / Medium / High)
+
+Weak laptops and phones lagged or did not load the 3D field, so every 3D page has three levels:
+
+| | Low | Medium | High |
+|---|---|---|---|
+| Wrestling grass / crowd | 22% / 40% | 55% / 75% | 100% / 100% |
+| Wrestling 3D picture height | max 540 px | max 810 px | full screen |
+| Sun shadows | off | 2 splits, 45 m | 4 splits, 90 m |
+| Ink outlines, glow, pollen | off | on | on |
+| Archery grass / crowd | 9 000 / 180 | 20 000 / 300 | 36 000 / 420 |
+| Archery pixel ratio, antialias, shadows | 0.8, off, off | up to 1.25, off, on | up to 2, on, soft |
+
+- `site/gfx.js` keeps the choice (`localStorage.ncGfx`) for the start screen, archery and the game. `?gfx=low|medium|high` in the address wins (old `?fast=1` = low).
+- First visit: it guesses. No WebGL, software graphics, a phone, 4 GB memory or 4 cores and fewer: Low. Built-in graphics (Intel, Mali, Adreno): Medium. Others: High.
+- In the game: `scripts/gfx.gd` (autoload `Gfx`). The menu has Low / Medium / High buttons; a new level builds the field again.
+- Software-GL benchmark (`tests/test_gfx.gd -- bench`, 1280x720): Low 374 ms, Medium 680 ms, High 1089 ms per frame; 289 / 459 / 770 draw calls. Archery in software GL: Low 20 fps, High 4.4 fps.
+- If the browser has no WebGL 2 (blocked or old graphics card), the game page says how to turn on graphics acceleration instead of downloading the 40 MB engine. If the graphics card stops the game, it offers a restart on Low.
+
 ## Mongolian ornaments (хээ угалз)
 
 - `site/ornaments/frame.svg`: a double-line frame whose corners roll into horn spirals (эвэр угалз). Used with CSS `border-image` (slice 40) on the start screen, the Hall's #1 champion card and the archery result card. The game menu draws the same frame in GDScript (`_draw_ugalz` in `scripts/main_menu.gd`).

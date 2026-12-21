@@ -53,6 +53,7 @@ var _match_t0 := 0                       ## when the match started (ms)
 
 
 func _ready() -> void:
+	Gfx.apply(self)
 	_round_t0 = Time.get_ticks_msec()
 	_match_t0 = _round_t0
 	_start[p1] = p1.global_transform

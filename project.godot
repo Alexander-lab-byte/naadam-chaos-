@@ -19,6 +19,7 @@ boot_splash/show_image=false
 
 [autoload]
 
+Gfx="*res://scripts/gfx.gd"
 InputSetup="*res://scripts/input_setup.gd"
 Juice="*res://scripts/juice.gd"
 HallApi="*res://scripts/hall_api.gd"

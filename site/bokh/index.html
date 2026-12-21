@@ -98,9 +98,18 @@ body {
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="/index.icon.png" />
 <link rel="apple-touch-icon" href="/index.apple-touch-icon.png"/>
+<link rel="stylesheet" href="/fonts/fonts.css"/>
 <style>/* Loading screen: Anar's ink Naadam picture. The bar frame is drawn in the picture;
    #ink-track sits exactly inside it (numbers are pixel positions in the 1672x941 picture) and fills with ink. */
-@property --p{syntax:"<percentage>";inherits:true;initial-value:0%}body,#status{background:#2a1d14}#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh * 1672 / 941));aspect-ratio:1672/941}#stage #status-splash{position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:fill}#ink-track{position:absolute;left:calc(347 / 1672 * 100%);top:calc(857 / 941 * 100%);width:calc(1001 / 1672 * 100%);height:calc(24 / 941 * 100%);clip-path:polygon(0 0,98.6% 0,100% 50%,98.6% 100%,0 100%)}#ink-fill{position:absolute;inset:0;background:url(/ink-bar.jpg) left/100% 100%;clip-path:inset(0 calc(100% - var(--p)) 0 0);transition:--p .4s ease-out}#ink-fill.wait{animation:inkwait 1.6s ease-in-out infinite alternate}@keyframes inkwait{from{--p:4%}to{--p:14%}}#status-progress{opacity:0;pointer-events:none}#status-notice{background:#faf4e6;border-color:#d6c3a0;color:#2a1d14;font-family:"Alegreya Sans",system-ui,sans-serif}#wait-links{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100vw - 24px);background:rgba(22,12,8,.88);color:#fff3de;border:1px solid #4a2c1d;border-radius:8px;padding:6px 14px;font:500 15px/1.4 system-ui,sans-serif;text-align:center;z-index:2}#wait-links a{color:#ffb400;font-weight:700}#wait-links a:focus-visible{outline:3px solid #ffb400;outline-offset:2px}@media (prefers-reduced-motion:reduce){#ink-fill{transition:none}#ink-fill.wait{animation:none;--p:8%}}</style>
+@property --p{syntax:"<percentage>";inherits:true;initial-value:0%}body,#status{background:#2a1d14}#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,calc(100vh * 1672 / 941));aspect-ratio:1672/941}#stage #status-splash{position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:fill}#ink-track{position:absolute;left:calc(347 / 1672 * 100%);top:calc(857 / 941 * 100%);width:calc(1001 / 1672 * 100%);height:calc(24 / 941 * 100%);clip-path:polygon(0 0,98.6% 0,100% 50%,98.6% 100%,0 100%)}#ink-fill{position:absolute;inset:0;background:url(/ink-bar.jpg) left/100% 100%;clip-path:inset(0 calc(100% - var(--p)) 0 0);transition:--p .4s ease-out}#ink-fill.wait{animation:inkwait 1.6s ease-in-out infinite alternate}@keyframes inkwait{from{--p:4%}to{--p:14%}}#status-progress{opacity:0;pointer-events:none}#status-notice{background:#faf4e6;border-color:#d6c3a0;color:#2a1d14;font-family:"Alegreya Sans",system-ui,sans-serif}#wait-links{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:calc(100vw - 24px);background:rgba(22,12,8,.88);color:#fff3de;border:1px solid #4a2c1d;border-radius:8px;padding:6px 14px;font:500 15px/1.4 system-ui,sans-serif;text-align:center;z-index:2}#wait-links a{color:#ffb400;font-weight:700}
+#status-notice,#gpu-lost .box{background:#24140e;border:1px solid #5a3a28;color:#fff3de;font:18px/1.45 "Alegreya Sans",system-ui,sans-serif;text-align:left;max-width:560px;border-radius:10px;padding:20px 22px}
+#status-notice strong,#gpu-lost strong{display:block;font:800 26px/1.15 "Alegreya SC",serif;color:#ffb400;margin-bottom:6px}
+#status-notice p,#gpu-lost p{margin:8px 0}
+.help-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px!important}
+.help-actions a{display:inline-block;padding:8px 14px;border:2px solid #5a3a28;border-radius:8px;color:#fff3de;text-decoration:none;font-weight:700}
+.help-actions a:first-child{background:#e0303b;border-color:#e0303b;color:#fff}
+.help-actions a:focus-visible{outline:3px solid #ffb400;outline-offset:2px}
+#gpu-lost{position:fixed;inset:0;display:none;place-items:center;background:rgba(10,5,3,.82);z-index:10;padding:16px}#wait-links a:focus-visible{outline:3px solid #ffb400;outline-offset:2px}@media (prefers-reduced-motion:reduce){#ink-fill{transition:none}#ink-fill.wait{animation:none;--p:8%}}</style>
 	</head>
 	<body>
 		<canvas id="canvas">
@@ -115,12 +124,14 @@ body {
 			<div id="stage"><img id="status-splash" src="/loading.jpg" alt="Naadam Chaos: wrestlers, horses and archers at Naadam"><div id="ink-track" aria-hidden="true"><div id="ink-fill" class="wait"></div></div></div>
 			<progress id="status-progress"></progress>
 			<div id="status-notice"></div>
-			<div id="wait-links">Loading the 3D Naadam field (about 47 MB). While you wait, try <a href="/archery/">archery</a>, see the <a href="/hall/">Hall of Titles</a>, or go back to the <a href="/">start screen</a>.</div>
+			<div id="wait-links">Loading the 3D Naadam field. On slow Wi-Fi the first visit takes a minute. While you wait, try <a href="/archery/">archery</a>, see the <a href="/hall/">Hall of Titles</a>, or go back to the <a href="/">start screen</a>.</div>
 		</div>
 
+		<div id="gpu-lost" role="alertdialog" aria-labelledby="gpu-lost-title"><div class="box"></div></div>
+		<script src="/gfx.js"></script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7143352,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7147900,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -159,8 +170,92 @@ const engine = new Engine(GODOT_CONFIG);
 		});
 	}
 
+	// Help in plain words when the game cannot start, with a way forward.
+	const elsewhere = [['Play archery', '/archery/'], ['Hall of Titles', '/hall/'], ['Start screen', '/']];
+	function lowAndReload() {
+		try { ncGfx.set('low'); } catch (e) { /* no gfx.js */ }
+		window.location.reload();
+	}
+	function fillHelp(box, title, lines, actions) {
+		while (box.lastChild) {
+			box.removeChild(box.lastChild);
+		}
+		const h = document.createElement('strong');
+		h.textContent = title;
+		if (box.parentNode && box.parentNode.id === 'gpu-lost') {
+			h.id = 'gpu-lost-title';
+		}
+		box.appendChild(h);
+		lines.forEach((t) => {
+			const p = document.createElement('p');
+			p.textContent = t;
+			box.appendChild(p);
+		});
+		const row = document.createElement('p');
+		row.className = 'help-actions';
+		actions.forEach((a) => {
+			const link = document.createElement('a');
+			link.textContent = a[0];
+			link.href = a[1];
+			if (a[2]) {
+				link.addEventListener('click', (e) => { e.preventDefault(); a[2](); });
+			}
+			row.appendChild(link);
+		});
+		box.appendChild(row);
+	}
+	function showHelp(title, lines, actions) {
+		fillHelp(statusNotice, title, lines, actions);
+		setStatusMode('notice');
+		initializing = false;
+		const wait = document.getElementById('wait-links');
+		if (wait) {
+			wait.remove();
+		}
+	}
+	function noWebGL2() {
+		const canArchery = window.ncGfx && ncGfx.webgl();
+		showHelp('3D graphics are turned off in this browser', [
+			'The wrestling game needs WebGL 2, and this browser cannot give it right now.',
+			'Chrome or Edge: open Settings, then System, turn on "Use graphics acceleration when available" and restart the browser.',
+			canArchery ? 'Archery works on more computers, try it here.' : 'Updating the browser or using another computer also helps.',
+		], canArchery ? elsewhere : elsewhere.slice(1));
+	}
+
+	// The graphics card can stop the game when this computer is too slow for the level.
+	let gpuBack = false;
+	const canvasEl = document.getElementById('canvas');
+	canvasEl.addEventListener('webglcontextrestored', () => { gpuBack = true; });
+	canvasEl.addEventListener('webglcontextlost', () => {
+		gpuBack = false;
+		setTimeout(() => {
+			if (gpuBack) {
+				return;
+			}
+			const lost = document.getElementById('gpu-lost');
+			let level = '';
+			try { level = ncGfx.get(); } catch (e) { /* no gfx.js */ }
+			fillHelp(lost.firstChild, 'The graphics card stopped the game', [
+				'This computer could not keep up with the 3D field.',
+				level === 'low' ? 'Close other tabs and try again.' : 'Low graphics uses much less of it: no shadows, less grass, a smaller 3D picture.',
+			], [[level === 'low' ? 'Try again' : 'Restart on Low graphics', '#', lowAndReload]].concat(elsewhere));
+			lost.style.display = 'grid';
+		}, 2500);
+	});
+
 	function displayFailureNotice(err) {
 		console.error(err);
+		const msg = String((err && err.message) || err || '');
+		if (/out of memory|OOM|Memory\(\)|allocat/i.test(msg)) {
+			showHelp('This device ran out of memory', [
+				'Close other tabs and apps, then try again on Low graphics.',
+			], [['Try again on Low', '#', lowAndReload]].concat(elsewhere));
+			return;
+		}
+		if (/webgl/i.test(msg)) {
+			noWebGL2();
+			return;
+		}
 		if (err instanceof Error) {
 			setStatusNotice(err.message);
 		} else if (typeof err === 'string') {
@@ -175,6 +270,11 @@ const engine = new Engine(GODOT_CONFIG);
 	const missing = Engine.getMissingFeatures({
 		threads: GODOT_THREADS_ENABLED,
 	});
+	// The browser may know WebGL 2 but still refuse it (old or blocked graphics card).
+	// Check with a real test before downloading the engine.
+	if (missing.length === 0 && window.ncGfx && !ncGfx.webgl2()) {
+		missing.push('WebGL2');
+	}
 
 	if (missing.length !== 0) {
 		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
@@ -204,8 +304,12 @@ const engine = new Engine(GODOT_CONFIG);
 			});
 		} else {
 			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
+			if (missing.some((m) => /webgl/i.test(m))) {
+				noWebGL2();
+			} else {
+				const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+				displayFailureNotice(missingMsg + missing.join('\n'));
+			}
 		}
 	} else {
 		setStatusMode('progress');

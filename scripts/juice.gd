@@ -184,7 +184,7 @@ func _burst(pos: Vector3, amount: int, color: Color, size: float, speed: float,
 	var p := GPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 0.9
-	p.amount = maxi(amount, 1)
+	p.amount = maxi(int(amount * Gfx.particles()), 1)
 	p.lifetime = life
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

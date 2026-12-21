@@ -126,7 +126,7 @@ func _build_main() -> Control:
 	panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE, Control.PRESET_MODE_MINSIZE, 40)
 	panel.custom_minimum_size.x = 500
 	_add_ugalz_frame(panel)
-	var v := _vbox(panel, 8)
+	var v := _vbox(panel, 6)
 	v.add_child(_band())
 
 	var title := HBoxContainer.new()
@@ -164,6 +164,10 @@ func _build_main() -> Control:
 	_button(v, "Hall of Titles", CLEAR, func(): HallApi.open_hall())
 	if OS.has_feature("web"):
 		_button(v, "All events (home)", CLEAR, func(): HallApi.open_home())
+	for b in v.get_children():     # a bit shorter, so the graphics row fits on a 720 px high screen
+		if b is Button:
+			b.custom_minimum_size.y = 44
+	v.add_child(_gfx_row())
 	v.add_child(_spacer(0, true))
 	v.add_child(_label("Mouse, keyboard or gamepad  ·  Esc = pause in a match", 15, MUTED))
 	# Enter in the red box = 1 player game. Enter in the blue box = 2 players
@@ -521,6 +525,38 @@ func _button(parent: Control, text: String, color: Color, action: Callable) -> B
 	b.pressed.connect(action)
 	parent.add_child(b)
 	return b
+
+
+## Graphics: Low / Medium / High. A new level builds the field again (Low: less grass, no shadows).
+func _gfx_row() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var l := _label("Graphics", 18, MUTED)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	for i in 3:
+		var b := Button.new()
+		b.text = Gfx.LABELS[i]
+		b.custom_minimum_size = Vector2(92, 38)
+		b.add_theme_font_size_override("font_size", 18)
+		var on: bool = i == Gfx.level
+		var fg := NIGHT if on else INK
+		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+			b.add_theme_color_override(c, fg)
+		b.add_theme_stylebox_override("normal", _box(GOLD if on else CLEAR, 6, GOLD if on else LINE, 2))
+		b.add_theme_stylebox_override("hover", _box(GOLD if on else Color(LINE, 0.35), 6, GOLD if on else INK, 2))
+		b.add_theme_stylebox_override("pressed", _box(GOLD, 6, GOLD, 2))
+		b.add_theme_stylebox_override("focus", _box(CLEAR, 6, GOLD, 3))
+		for s in ["normal", "hover", "pressed"]:
+			b.get_theme_stylebox(s).set_content_margin_all(4)
+		b.tooltip_text = ["Weak laptops and phones: no shadows, less grass, smaller 3D picture",
+			"Most laptops", "Strong computers: everything on"][i]
+		b.pressed.connect(func():
+			if i != Gfx.level:
+				Gfx.set_level(i)
+				get_tree().call_deferred("reload_current_scene"))
+		row.add_child(b)
+	return row
 
 
 func _spacer(h: int, expand := false) -> Control:

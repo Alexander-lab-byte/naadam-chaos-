@@ -9,7 +9,7 @@ extends Node3D
 ## waving flags, drifting clouds and their shadows, a cheering crowd, eagles, chimney smoke.
 ##
 ## Call cheer(1.0) (arena.gd does) to make the crowd jump and throw their arms up.
-## Slow computer? Lower grass_density / crowd_density in the Inspector.
+## Grass and crowd size follow the graphics level (Gfx: Low / Medium / High).
 
 @export var ring_radius := 6.0
 @export_range(0.1, 2.0) var grass_density := 1.0
@@ -32,13 +32,9 @@ var _crowd := {}                      ## mesh name -> Array of [Transform3D, Col
 func _ready() -> void:
 	_rng.seed = seed_value
 	add_to_group("field")
-	# Fast mode for slow computers: the website's start screen adds ?fast=1
-	if OS.has_feature("web"):
-		var q = JavaScriptBridge.eval("window.location.search", true)
-		if q is String and q.contains("fast=1"):
-			grass_density = minf(grass_density, 0.3)
-			crowd_density = minf(crowd_density, 0.5)
-			print("Fast mode: grass %.2f, crowd %.2f" % [grass_density, crowd_density])
+	grass_density *= Gfx.grass()
+	crowd_density *= Gfx.crowd()
+	print("Field: grass %.2f, crowd %.2f" % [grass_density, crowd_density])
 	_load_props()
 	_build_terrain()
 	_build_grass()
@@ -190,7 +186,7 @@ func _build_grass() -> void:
 	for key in chunks:
 		var mmi := _multimesh(blade, chunks[key], mat, false)
 		mmi.custom_aabb = AABB(Vector3(key.x * 12.5 - 1, -1, key.y * 12.5 - 1), Vector3(14.5, 3, 14.5))
-		mmi.visibility_range_end = 70.0
+		mmi.visibility_range_end = 70.0 if Gfx.level == Gfx.HIGH else 52.0
 
 
 ## Little steppe flowers: white (edelweiss), yellow, purple.
@@ -299,7 +295,7 @@ func _spawn_crowd() -> void:
 	_crowd_mat = _shader("res://shaders/crowd.gdshader")
 	for name in _crowd:
 		if _mesh.has(name):
-			_multimesh(_mesh[name], _crowd[name], _crowd_mat, true)
+			_multimesh(_mesh[name], _crowd[name], _crowd_mat, Gfx.level == Gfx.HIGH)   # crowd shadows: High only
 
 
 # ---------------------------------------------------------------- gers, flags, nature
@@ -425,6 +421,8 @@ func _build_eagles() -> void:
 
 ## Floating seeds / pollen catching the sunlight.
 func _build_pollen() -> void:
+	if Gfx.level == Gfx.LOW:
+		return
 	var p := GPUParticles3D.new()
 	p.amount = 220
 	p.lifetime = 14.0

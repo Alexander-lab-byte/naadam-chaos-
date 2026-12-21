@@ -43,8 +43,16 @@ nav{display:grid;gap:12px}
 .btn.main{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 4px 0 var(--red-dk)}
 .btn.main:hover{background:var(--red-dk);border-color:var(--red-dk);color:#fff}
 .btn.main:active{transform:translateY(2px);box-shadow:0 2px 0 var(--red-dk)}
-.fast{display:flex;align-items:center;gap:10px;margin-top:18px;font-size:16px;color:var(--muted);cursor:pointer}
-.fast input{width:18px;height:18px;margin:0;accent-color:var(--gold)}
+.gfx{display:flex;align-items:center;gap:12px;margin:18px 0 0;padding:0;border:0}
+.gfx legend{float:left;margin-right:12px;padding:0;font-size:16px;color:var(--muted)}
+.seg{display:inline-flex;border:2px solid var(--edge);border-radius:8px;overflow:hidden;background:rgba(22,12,8,.55)}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:block;padding:6px 12px;font:700 16px "Alegreya Sans",sans-serif;color:var(--cream)}
+.seg label+label span{border-left:1px solid var(--edge)}
+.seg input:checked+span{background:var(--gold);color:var(--night)}
+.seg input:focus-visible+span{outline:3px solid var(--gold);outline-offset:-3px}
+.seg label:hover span{color:var(--gold)}.seg input:checked+span:hover,.seg label:hover input:checked+span{color:var(--night)}
 footer{position:absolute;left:var(--padx);bottom:48px;font-size:15px;color:var(--muted)}
 footer a{color:var(--muted);text-decoration:none;margin-right:16px}
 footer a:hover{color:var(--gold)}
@@ -65,23 +73,30 @@ footer a:hover{color:var(--gold)}
       <a class="btn" id="archery" href="/archery/">Archery</a>
       <a class="btn" href="/hall/">Hall of Titles</a>
     </nav>
-    <label class="fast" id="fastRow"><input type="checkbox" id="fast"> Fast mode (slow computer)</label>
+    <fieldset class="gfx" id="gfx"><legend>Graphics</legend><div class="seg">
+      <label title="Weak laptops and phones: no shadows, less grass, smaller 3D picture"><input type="radio" name="gfx" value="low"><span>Low</span></label>
+      <label title="Most laptops"><input type="radio" name="gfx" value="medium"><span>Medium</span></label>
+      <label title="Strong computers: everything on"><input type="radio" name="gfx" value="high"><span>High</span></label>
+    </div></fieldset>
   </div>
   <footer><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></footer>
 </main>
+<script src="/gfx.js"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id);
-  // fast mode: less grass and crowd for slow computers (the game reads ?fast=1)
-  let fast=false;try{fast=localStorage.ncFast==='1'}catch(e){}
-  const bokh=()=>'/bokh/'+(fast?'?fast=1':'');
-  const setLinks=()=>document.querySelectorAll('[data-bokh]').forEach(a=>a.href=bokh());
-  $('fast').checked=fast;setLinks();
-  $('fast').addEventListener('change',e=>{fast=e.target.checked;try{localStorage.ncFast=fast?'1':'0'}catch(_){}setLinks()});
+  // graphics level, shared with archery and the wrestling game (/gfx.js); first visit: guessed for this device
+  const bokh=()=>'/bokh/';
+  try{let old='';try{old=localStorage.ncFast}catch(e){}
+    if(old==='1'&&ncGfx.isAuto())ncGfx.set('low');      // the old "fast mode" box becomes Low
+    const cur=ncGfx.get();
+    document.querySelectorAll('input[name=gfx]').forEach(r=>{r.checked=r.value===cur;
+      r.addEventListener('change',()=>{if(r.checked)ncGfx.set(r.value)})});
+  }catch(e){$('gfx').hidden=true}
   // phones and tablets: wrestling needs a keyboard or gamepad, so archery is the main button
   const touchOnly=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
   if(touchOnly){const w=$('wrestle'),a=$('archery');w.classList.remove('main');a.classList.add('main');
-    a.parentNode.insertBefore(a,w);w.textContent='Wrestle (keyboard)';$('fastRow').hidden=true}
+    a.parentNode.insertBefore(a,w);w.textContent='Wrestle (keyboard)'}
   // keys: Enter or 1 = wrestle, 2 = archery, 3 = Hall of Titles
   addEventListener('keydown',e=>{if((e.target.tagName==='INPUT'&&e.target.type!=='checkbox')||e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.code==='Enter'&&document.activeElement&&document.activeElement.tagName==='A')return;

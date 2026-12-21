@@ -150,6 +150,8 @@ button.go{box-shadow:0 5px 0 var(--red-dk)}button.go:focus-visible{outline-color
   </ul>
   <div class="sub">How good is Бат?</div>
   <div class="diffs" id="diffs"><button data-k="1.7">Easy</button><button data-k="1" aria-pressed="true">Normal</button><button data-k="0.6">Hard</button></div>
+  <div class="sub">Graphics</div>
+  <div class="diffs" id="gfxBtns"><button data-g="low" title="Weak laptops and phones: no shadows, less grass">Low</button><button data-g="medium" title="Most laptops">Medium</button><button data-g="high" title="Strong computers: everything on">High</button></div>
   <div class="sub">Nickname (shown publicly in the Hall of Titles)</div>
   <input id="pname" maxlength="24" placeholder="Nickname, not your full name" autocomplete="off">
   <p id="best"></p>
@@ -177,6 +179,7 @@ button.go{box-shadow:0 5px 0 var(--red-dk)}button.go:focus-visible{outline-color
 </div></div>
 <div id="err"></div>
 
+<script src="/gfx.js"></script>
 <script src="three.min.js"></script>
 <script>
 {
@@ -189,9 +192,30 @@ const G=9.8, EYE=1.6, WINDK=0.28, DIST=[40,60,75], SUR_R=0.16, SUR_H=0.32, COLS=
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 
 // ---------- renderer, scene, camera
-const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// graphics level (shared with the start screen and the wrestling game, see /gfx.js)
+const GFX=(window.ncGfx&&ncGfx.get())||'medium';
+const Q={low:   {aa:false,pr:Math.min(devicePixelRatio,1)*.8,shadows:false,soft:false,map:512, grass:9000, crowd:180,clouds:6},
+         medium:{aa:false,pr:Math.min(devicePixelRatio,1.25),  shadows:true, soft:false,map:1024,grass:20000,crowd:300,clouds:10},
+         high:  {aa:true, pr:Math.min(devicePixelRatio,2),     shadows:true, soft:true, map:2048,grass:36000,crowd:420,clouds:14}}[GFX];
+for(const b of document.querySelectorAll('#gfxBtns button')){b.setAttribute('aria-pressed',b.dataset.g===GFX);
+  b.onclick=()=>{if(b.dataset.g===GFX)return;try{ncGfx.set(b.dataset.g)}catch(e){}location.reload()}}
+// no 3D in this browser, or the graphics card gave up: say what to do instead of a frozen page
+function gfxHelp(title,lines,retry){const m=$('menu');m.classList.remove('hide');const card=m.querySelector('.card');
+  card.textContent='';const h=document.createElement('h1');h.className='h';h.textContent=title;card.appendChild(h);
+  for(const t of lines){const p=document.createElement('p');p.textContent=t;card.appendChild(p)}
+  const nav=document.createElement('p');nav.className='cardnav';
+  for(const [label,href,fn] of [...(retry?[[retry,'#',()=>{try{ncGfx.set('low')}catch(e){}location.reload()}]]:[]),['Start screen','/'],['Hall of Titles','/hall/']]){
+    const a=document.createElement('a');a.textContent=label;a.href=href;if(fn)a.onclick=e=>{e.preventDefault();fn()};nav.appendChild(a)}
+  card.appendChild(nav);for(const c of document.querySelectorAll('.cover'))if(c!==m)c.classList.add('hide')}
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:Q.aa,powerPreference:'high-performance'})}
+catch(e){gfxHelp('3D graphics are turned off',['This browser cannot draw 3D right now (WebGL).',
+  'Chrome or Edge: open Settings, then System, turn on "Use graphics acceleration when available" and restart the browser.',
+  'Updating the browser or using another computer also helps.']);throw e}
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>gfxHelp('The graphics card stopped the game',
+  ['This computer could not keep up.',GFX==='low'?'Close other tabs and try again.':'Low graphics uses much less of it.'],GFX==='low'?'Try again':'Restart on Low graphics'),600)});
+renderer.setPixelRatio(Q.pr);
+renderer.shadowMap.enabled=Q.shadows;renderer.shadowMap.type=Q.soft?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
 
 const scene=new THREE.Scene();
@@ -217,7 +241,7 @@ scene.add(new THREE.HemisphereLight(0xe6f4ff,0x55703a,.8));
 {const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xfff1c4,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
  sp.position.set(-430,175,-820);sp.scale.set(150,150,1);scene.add(sp);
  const core=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffffff,transparent:true,depthWrite:false,fog:false}));core.position.copy(sp.position);core.scale.set(30,30,1);scene.add(core)}
-const sun=new THREE.DirectionalLight(0xfff0d0,1.05);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sun=new THREE.DirectionalLight(0xfff0d0,1.05);sun.castShadow=Q.shadows;sun.shadow.mapSize.set(Q.map,Q.map);
 Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:200});scene.add(sun,sun.target);
 
 // ground with colour noise and a trampled lane
@@ -238,13 +262,13 @@ Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:
    c.multiplyScalar(.92+.16*Math.random());col.push(c.r,c.g,c.b)}}
  for(let j=0;j<RINGS;j++)for(let i=0;i<SEG;i++){const a=j*(SEG+1)+i,b=a+SEG+1;idx.push(a,b,a+1,b,b+1,a+1)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
- scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true})))}
+ scene.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})))}
 // clouds
-const clouds=[];for(let i=0;i<14;i++){const c=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,fog:false,opacity:R(.75,1)}));
+const clouds=[];for(let i=0;i<Q.clouds;i++){const c=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,depthWrite:false,fog:false,opacity:R(.75,1)}));
  const w=R(110,190);c.scale.set(w,w*.5,1);c.position.set(R(-600,600),R(110,230),R(-800,150));scene.add(c);clouds.push(c)}
 // grass (GPU sway, follows the wind)
 const grassU={time:{value:0},wind:{value:0}};
-{const n=36000,bg=new THREE.BufferGeometry();
+{const n=Q.grass,bg=new THREE.BufferGeometry();
  bg.setAttribute('position',new THREE.Float32BufferAttribute([-.03,0,0, .03,0,0, .012,.5,0, -.012,.5,0, 0,1,0],3));
  bg.setAttribute('color',new THREE.Float32BufferAttribute([.18,.33,.1, .18,.33,.1, .42,.58,.22, .42,.58,.22, .72,.78,.4],3));
  bg.setIndex([0,1,2, 0,2,3, 3,2,4]);bg.computeVertexNormals();
@@ -278,7 +302,7 @@ function flag(x,z,h,tex,w=1.6,hh=.8){const pole=new THREE.Mesh(new THREE.Cylinde
 for(const z of [-8,-30,-52,-74])for(const s of [-1,1])flag(s*8.5,z,6,flagTex);
 // crowd
 const crowd={n:420,base:[],cheer:0};
-{const n=420,body=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.27,1.1,7),mat(0xffffff),n),head=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,6),mat(0xc98d5e),n),
+{const n=Q.crowd,body=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.27,1.1,7),mat(0xffffff),n),head=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,6),mat(0xc98d5e),n),
  hat=new THREE.InstancedMesh(new THREE.ConeGeometry(.15,.24,8),mat(0xffffff),n);crowd.body=body;crowd.head=head;crowd.hat=hat;
  const cols=[0x2c5fa8,0xc4272f,0x2f8f5b,0xe08a1e,0x7b2d8e,0xf2b632,0x1aa0a0,0xd04a7a],o=new THREE.Object3D();let i=0;
  for(const s of [-1,1])for(let row=0;row<3;row++)for(let k=0;k<70&&i<n;k++,i++){const x=s*(10+row*1.1+R(-.2,.2)),z=-4-k*1.25+R(-.3,.3),y=.55+row*.35;
