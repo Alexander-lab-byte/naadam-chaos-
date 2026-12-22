@@ -7,6 +7,7 @@ render_mode cull_disabled, world_vertex_coords;
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float ring_radius = 6.0;
 uniform float wind_strength = 1.0;
+uniform vec4 lane = vec4(-16.0, 16.0, -15.0, 2.0);   // the archery lane: x from, x to, z, half width
 
 varying float hgt;
 varying vec3 tint;
@@ -18,6 +19,8 @@ void vertex() {
 	// trampled inside the circle
 	float r = length(base.xz);
 	float trample = mix(0.35, 1.0, smoothstep(ring_radius - 0.5, ring_radius + 1.5, r));
+	float along = step(lane.x, base.x) * step(base.x, lane.y);
+	trample *= mix(1.0, 0.4, (1.0 - smoothstep(lane.w * 0.5, lane.w * 1.1, abs(base.z - lane.z))) * along);
 	vec3 v = VERTEX - base;
 	v.y *= trample;
 	// wind: steady sway + rolling gusts, stronger at the tip

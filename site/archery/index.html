@@ -372,7 +372,9 @@ const grassU={time:{value:0},wind:{value:new THREE.Vector2()}};
  const im=new THREE.InstancedMesh(bg,gm,n),o=new THREE.Object3D(),c=new THREE.Color();let k=0;
  while(k<n){const near=k<n*.6,x=near?R(-26,26):R(-70,70),z=near?R(-60,12):R(-190,25);
   if(Math.abs(x)<4.3&&z<4&&z>-100)continue;                         // the trampled shooting lane
-  if(Math.abs(x)>9.3&&Math.abs(x)<13.5&&z<-2&&z>-94)continue;          // crowd stands
+  {const mx=-z-15.5,mz=x-15,mr=Math.hypot(mx,mz);                      // the same map as the wrestling game
+   if(mr>31&&mr<36.5&&Math.abs(Math.atan2(mx,-mz))<.7)continue;         // under the grandstand
+   if(mr<6.2&&Math.random()<.75)continue}                               // the trampled wrestling circle
   o.position.set(x,0,z);o.rotation.set(R(-.15,.15),R(-.6,.6),R(-.15,.15));const hh=R(.28,.62);o.scale.set(R(.8,1.3),hh,1);o.updateMatrix();im.setMatrixAt(k,o.matrix);
   c.setHSL(R(.18,.3),R(.3,.5),R(.72,.92));im.setColorAt(k,c);k++}
  im.frustumCulled=false;scene.add(im)}
@@ -391,20 +393,83 @@ function flag(x,z,h,tex,w=1.6,hh=.8){const pole=new THREE.Mesh(new THREE.Cylinde
  const piv=new THREE.Group();piv.position.set(x,h-hh/2-.05,z);const geo=new THREE.PlaneGeometry(w,hh,8,1);geo.translate(w/2,0,0);
  const cl=new THREE.Mesh(geo,tex?new THREE.MeshLambertMaterial({map:tex,side:THREE.DoubleSide}):mat(0xc4272f,{side:THREE.DoubleSide}));piv.add(cl);scene.add(piv);
  flags.push({piv,geo,base:geo.attributes.position.array.slice(),w});return piv}
-for(const z of [-8,-30,-52,-74])for(const s of [-1,1])flag(s*8.5,z,6,flagTex);
-// crowd
+for(const [z,s] of [[-30,-1],[-52,-1],[-74,-1],[-52,1],[-74,1]])flag(s*8.5,z,6,flagTex);
+// ---------- one Naadam field: the wrestling game (/bokh/) uses the same map. You stand on its archery line.
+// Its coordinates (x right, z toward the wrestling camera) become ours (you at 0,0, shooting along -z):
+//   ax = z + 15, az = -(x + 15.5). The wrestling ring is on your right; the grandstand on your left.
+const MAP={laneZ:-15,lineX:-15.5,standR:32};
+const toA=(x,z)=>V(z-MAP.laneZ,0,-(x-MAP.lineX));
+const RING=toA(0,0);
+// everything that never moves (grandstand, banners, zasuul) goes into one mesh: one draw call
+const SG={pos:[],nor:[],col:[]};
+const _m4=new THREE.Matrix4(),_n3=new THREE.Matrix3(),_v=new THREE.Vector3(),_c=new THREE.Color();
+function addGeo(geo,matrix,color){const g=geo.index?geo.toNonIndexed():geo;g.applyMatrix4(matrix);
+ const p=g.attributes.position,n=g.attributes.normal;_c.set(color);
+ for(let i=0;i<p.count;i++){SG.pos.push(p.getX(i),p.getY(i),p.getZ(i));SG.nor.push(n.getX(i),n.getY(i),n.getZ(i));SG.col.push(_c.r,_c.g,_c.b)}}
+const frameAt=(pos,look)=>{const o=new THREE.Object3D();o.position.copy(pos);if(look)o.lookAt(look.x,pos.y,look.z);o.updateMatrix();return o.matrix.clone()};
+const local=(base,x,y,z,rx=0)=>{const o=new THREE.Object3D();o.position.set(x,y,z);o.rotation.x=rx;o.updateMatrix();return base.clone().multiply(o.matrix)};
+function box(base,x,y,z,w,h,d,c,rx){addGeo(new THREE.BoxGeometry(w,h,d),local(base,x,y,z,rx),c)}
+function cyl(base,x,y,z,r0,r1,h,c,seg=10){addGeo(new THREE.CylinderGeometry(r0,r1,h,seg),local(base,x,y,z),c)}
+// crowd people (seated on the grandstand, standing around the wrestling ring): [x,y,z] at their feet/seat
+const crowdSpots=[];
+// the grandstand: 8 segments on an arc around the wrestling ring, benches, a striped canopy
+for(let i=0;i<8;i++){const th=(i-3.5)*.16,pos=toA(Math.sin(th)*MAP.standR,-Math.cos(th)*MAP.standR),M=frameAt(pos,RING);
+ for(let t=0;t<4;t++){const h=.45*(t+1);box(M,0,h/2,-(t*.9+.45),6,h,.9,0xe8e2d4);
+  for(let x=-2.6;x<=2.65;x+=.62)crowdSpots.push([new THREE.Vector3(x+R(-.06,.06),h+.3,-(t*.9+.55)).applyMatrix4(M),'sit'])}
+ box(M,0,2.15,-3.78,6.1,4.3,.12,0xd9d2c2);for(const s of [-1,1])box(M,s*3.02,1.1,-1.9,.12,2.2,3.8,0xd9d2c2);
+ for(const x of [-3,0,3])box(M,x,2.05,.05,.08,4.1,.08,0xf2f2f2);
+ for(let k=0;k<10;k++){const c=k%2?0x2c5fa8:0xf6f6f6,x=-2.745+k*.61;box(M,x,4.18,-1.85,.61,.05,4.1,c);box(M,x,3.97,.1,.61,.36,.04,c)}}
+// the Nine White Banners (Есөн хөлт цагаан туг) between the grandstand and the archery lane
+for(let k=-4;k<=4;k++){const p=toA(k*2.4,-23.5+Math.abs(k)*.3),M=frameAt(p,null),sc=k===0?1.18:1;
+ cyl(M,0,.15,0,.3,.38,.3,0xf3f0e8);cyl(M,0,2.3*sc,0,.04,.05,4.6*sc,0x8b1e2d,6);
+ cyl(M,0,3.75*sc,0,.12,.5*sc,1.5*sc,0xf7f5ef,12);box(M,0,4.75*sc,0,.05,.42,.05,0xf2b632)}
+// two zasuul (heralds) at the edge of the wrestling circle, in deels and pointed hats
+for(const s of [-1,1]){const p=toA(s*7.6,-1.8),M=frameAt(p,RING);
+ cyl(M,0,.82,0,.24,.36,1.15,s<0?0x2c5fa8:0x7b2d8e);cyl(M,0,.98,0,.255,.27,.1,0xf2b632);box(M,-.1,.15,.03,.13,.3,.22,0x222222);box(M,.1,.15,.03,.13,.3,.22,0x222222);
+ addGeo(new THREE.SphereGeometry(.15,10,8),local(M,0,1.58,0),0xc98d5e);cyl(M,0,1.86,0,.02,.17,.3,0x8b1e2d);cyl(M,0,1.71,0,.2,.2,.05,0x1a1a1a);
+ for(const x of [-.31,.31])box(M,x,1.06,0,.11,.6,.11,s<0?0x2c5fa8:0x7b2d8e)}
+{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(SG.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(SG.nor,3));
+ g.setAttribute('color',new THREE.Float32BufferAttribute(SG.col,3));const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.castShadow=m.receiveShadow=Q.shadows;scene.add(m)}
+// the trampled wrestling circle
+{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);
+ g.addColorStop(0,'rgba(150,128,82,.85)');g.addColorStop(.72,'rgba(140,122,78,.7)');g.addColorStop(1,'rgba(120,110,70,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const d=new THREE.Mesh(new THREE.CircleGeometry(7,40),new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false}));
+ d.rotation.x=-Math.PI/2;d.position.set(RING.x,.02,RING.z);d.receiveShadow=true;scene.add(d)}
+// people standing behind the wrestling ring (the same place as in the wrestling game; the group on the
+// near side of the ring would stand right next to you here, so it is left out)
+for(let i=0;i<90;i++){const th=R(66,118)*Math.PI/180,r=R(13,17.5);crowdSpots.push([toA(Math.sin(th)*r,-Math.cos(th)*r).setY(.55),'stand'])}
+// crowd: as many as the graphics level allows, spread over all the places
 const crowd={n:420,base:[],cheer:0};
-{const n=Q.crowd,body=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.27,1.1,7),mat(0xffffff),n),head=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,6),mat(0xc98d5e),n),
+{const spots=crowdSpots.sort(()=>Math.random()-.5).slice(0,Q.crowd),n=spots.length,
+ body=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.27,1.1,7),mat(0xffffff),n),head=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,8,6),mat(0xc98d5e),n),
  hat=new THREE.InstancedMesh(new THREE.ConeGeometry(.15,.24,8),mat(0xffffff),n);crowd.body=body;crowd.head=head;crowd.hat=hat;
- const cols=[0x2c5fa8,0xc4272f,0x2f8f5b,0xe08a1e,0x7b2d8e,0xf2b632,0x1aa0a0,0xd04a7a],o=new THREE.Object3D();let i=0;
- for(const s of [-1,1])for(let row=0;row<3;row++)for(let k=0;k<70&&i<n;k++,i++){const x=s*(10+row*1.1+R(-.2,.2)),z=-4-k*1.25+R(-.3,.3),y=.55+row*.35;
+ const cols=[0x2c5fa8,0xc4272f,0x2f8f5b,0xe08a1e,0x7b2d8e,0xf2b632,0x1aa0a0,0xd04a7a],o=new THREE.Object3D();
+ spots.forEach(([p],i)=>{const {x,y,z}=p;
   o.position.set(x,y,z);o.updateMatrix();body.setMatrixAt(i,o.matrix);body.setColorAt(i,new THREE.Color(cols[(Math.random()*cols.length)|0]));
   o.position.y=y+.68;o.updateMatrix();head.setMatrixAt(i,o.matrix);
   o.position.y=y+.88;o.updateMatrix();hat.setMatrixAt(i,o.matrix);hat.setColorAt(i,new THREE.Color([0x8b1e2d,0x1f4e9c,0x8b1e2d,0x3a2a1a][(Math.random()*4)|0]));
-  crowd.base.push([x,y,z,R(0,6)])}
+  crowd.base.push([x,y,z,R(0,6)])});
  scene.add(body,head,hat);
- for(const s of [-1,1])for(let row=0;row<3;row++){const st=new THREE.Mesh(new THREE.BoxGeometry(1.1,row*.35+.1,90),mat(0x8a6a48));st.position.set(s*(10+row*1.1),(row*.35+.1)/2,-48);scene.add(st)}
  for(const s of [-1,1]){const rope=new THREE.Mesh(new THREE.BoxGeometry(.04,.04,100),mat(0xf2b632));rope.position.set(s*7,.8,-48);scene.add(rope)}}
+// two wrestlers in the ring: they grapple, circle, and now and then one throws the other (the crowd cheers)
+function wrestler(col){const g=new THREE.Group(),c=mat(col),skin=mat(0xc98d5e),boot=mat(0x7a2a1a);
+ const add=(geo,m,x,y,z,parent=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;parent.add(o);return o};
+ for(const x of [-.12,.12]){add(new THREE.BoxGeometry(.16,.55,.18),skin,x,.6,0);add(new THREE.BoxGeometry(.19,.34,.3),boot,x,.17,.04)}
+ add(new THREE.BoxGeometry(.44,.2,.27),c,0,.9,0);add(new THREE.CylinderGeometry(.23,.24,.62,10),skin,0,1.3,0);
+ add(new THREE.BoxGeometry(.5,.34,.14),c,0,1.42,-.12);add(new THREE.SphereGeometry(.13,10,8),skin,0,1.75,0);
+ const arm=x=>{const p=new THREE.Group();p.position.set(x,1.55,0);add(new THREE.BoxGeometry(.13,.62,.13),c,0,-.31,0,p);g.add(p);return p};
+ const w={g,aL:arm(-.32),aR:arm(.32)};scene.add(g);return w}
+const WR={a:wrestler(0xc4272f),b:wrestler(0x2c5fa8),ang:R(0,6),t:0,next:R(8,14),state:'grip',loser:null};
+function updWrestling(dt){const W2=WR;W2.t+=dt;W2.ang+=dt*.22;const d=V(Math.cos(W2.ang),0,Math.sin(W2.ang)),push=Math.sin(time*1.6)*.18;
+ const pa=RING.clone().addScaledVector(d,.42+push),pb=RING.clone().addScaledVector(d,-.42+push);
+ for(const [w,p,o] of [[W2.a,pa,pb],[W2.b,pb,pa]]){w.g.position.copy(p);w.g.lookAt(o.x,0,o.z)}
+ if(W2.state==='grip'){for(const w of [W2.a,W2.b]){w.g.rotateX(.42);w.aL.rotation.x=w.aR.rotation.x=-1.9+Math.sin(time*3+w.g.id)*.12;w.aL.rotation.z=w.aR.rotation.z=0}
+  if(W2.t>W2.next){W2.state='throw';W2.t=0;W2.loser=Math.random()<.5?W2.a:W2.b;crowd.cheer=Math.max(crowd.cheer,.7)}}
+ else{const win=W2.loser===W2.a?W2.b:W2.a,k=Math.min(W2.t/.45,1);W2.loser.g.rotateX(-k*1.45);W2.loser.g.position.addScaledVector(W2.loser===W2.a?d:d.clone().negate(),k*.7);
+  W2.loser.aL.rotation.x=W2.loser.aR.rotation.x=-2.6*k;
+  // the winner's eagle dance (devekh): arms out, flapping
+  win.aL.rotation.x=win.aR.rotation.x=0;win.aL.rotation.z=-(1.25+Math.sin(time*6)*.35);win.aR.rotation.z=1.25+Math.sin(time*6)*.35;
+  if(W2.t>3.4){W2.state='grip';W2.t=0;W2.next=R(9,16)}}}
 
 // ---------- people
 function person(deel,hatCol){const g=new THREE.Group();
@@ -855,7 +920,7 @@ addEventListener('resize',resize);resize();placeWall();newWind(true);hud();
 
 // ---------- main loop
 let last=performance.now(),time=0;const crowdO=new THREE.Object3D();
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;phaseT+=dt;windTick(now/1000);windHud();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;phaseT+=dt;windTick(now/1000);windHud();updWrestling(dt);
  // keyboard aim
  const kx=(keys.ArrowLeft||keys.KeyA?-1:0)+(keys.ArrowRight||keys.KeyD?1:0),ky=(keys.ArrowUp||keys.KeyW?-1:0)+(keys.ArrowDown||keys.KeyS?1:0);
  if((kx||ky)&&phase!=='menu')look(kx*260*dt,ky*260*dt);
@@ -916,7 +981,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;pha
 requestAnimationFrame(frame);
 
 // test hook for automated checks
-window.__g={get s(){return {phaseT,waitDur,ts,camHome,fov:cam.fov,ang:cam.quaternion.angleTo(aimQ),d:cam.position.distanceTo(FP),phase,turn,scoreYou,scoreRiv,shotYou,shotRiv,round,stats,
+window.__g={map:()=>({ring:RING.toArray(),a:WR.a.g.position.toArray(),b:WR.b.g.position.toArray(),state:WR.state,crowd:crowd.base.length}),get s(){return {phaseT,waitDur,ts,camHome,fov:cam.fov,ang:cam.quaternion.angleTo(aimQ),d:cam.position.distanceTo(FP),phase,turn,scoreYou,scoreRiv,shotYou,shotRiv,round,stats,
   wind:{x:W.x,z:W.z,spd:W.spd,base:W.base,dir:W.dir},wallX,wallZ,dist:DIST.slice(),wallXs:WALLX.slice(),devil:{on:devil.on,x:devil.x,z:devil.z,k:devil.k},diff:DIFF,
   practice:practice&&{dist:practice.dist,hits:practice.hits,shots:practice.shots,passed:practice.passed,drill:practice.drill&&practice.drill.id},
   msg:$('msg').textContent,hud:{ar:$('wAr').style.transform,v:$('wV').textContent},drills:drillsDone.slice(),last:lastShot}},

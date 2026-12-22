@@ -66,6 +66,7 @@ scripts/
   player.gd        - movement, wobble, push, grip, techniques, being thrown, CPU wrestler
   mekh.gd          - the techniques (мэх) table: names, chances, how each one throws
   field_builder.gd - the Naadam field: places terrain, grass, banners, gers, crowd, flags, trees, eagles
+  archery_range.gd - the archery range behind the ring: archers draw and shoot, sur fall, judges sing "Уухай!"
   camera_rig.gd    - camera that follows the wrestlers and zooms
   arena.gd         - round rules (knee/elbow/back), score, Bayan Khodood ending
   title_forge.gd   - zasuul announcer: builds grand champion titles
@@ -75,6 +76,8 @@ shaders/           - terrain, grass, sky, crowd, flag, horsehair, foliage, eagle
 tests/
   sim_cpu.gd       - CPU vs CPU balance test (headless)
   test_touch.gd    - phone controls: two fingers, pause, rematch, notch margins, the menu fits a phone
+  test_range.gd    - the archery range: archers shoot in turns, arrows arc high, sur fall, nothing in the way
+  shot_views.gd    - screenshots of the field from several cameras (for layout work, not a test)
 assets/
   env/             - terrain.glb, naadam_props.glb, scatter.json, textures/ (made by the Blender scripts)
   models/          - Blender models go here (export as .glb)
@@ -153,6 +156,23 @@ to its counters with `$inc`, so the Hall reads all stats in one quick lookup ins
 ones, the rounds must add up to the score, names are cleaned, and nothing from the client becomes a field name.
 
 Tests (no MongoDB needed): `node tests/api_test.js` → `API OK`.
+
+## One Naadam field (wrestling + archery)
+Both games happen on the same map. Seen from the wrestling camera:
+the ring → the archery lane (archers on the left, the sur wall 30 m away on the right) → the Nine White Banners →
+the grandstand, which watches both. In the wrestling game the archers really shoot: arrows fly in a high arc,
+sur fall off the wall and the judges throw their arms up and sing "Уухай!" (`scripts/archery_range.gd`).
+In the archery game you stand on that same shooting line: the banners and the grandstand are on your left,
+the wrestling ring (two wrestlers, zasuul, crowd) on your right.
+
+| Map point (wrestling game coordinates, metres) | |
+|---|---|
+| Wrestling ring | (0, 0), radius 6 |
+| Archery lane / shooting line | z = −15 / x = −15.5 (the arrows fly toward +x) |
+| Nine White Banners | z = −23.5 |
+| Grandstand | arc, radius 32 around the ring |
+
+Archery page coordinates: `ax = z + 15`, `az = -(x + 15.5)` (`toA()` in `site/archery/index.html`).
 
 ## Archery (Sur Kharvaa): wind, distances, dust devils, practice
 

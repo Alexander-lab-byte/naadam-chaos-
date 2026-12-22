@@ -8,6 +8,9 @@ extends Node3D
 ## and the shaders in res://shaders/ make it move: grass + trees + horsehair in the wind,
 ## waving flags, drifting clouds and their shadows, a cheering crowd, eagles, chimney smoke.
 ##
+## One Naadam field: behind the wrestling ring, archers shoot at a sur wall (scripts/archery_range.gd),
+## and the grandstand behind them watches both. The archery page (site/archery/) uses the same map.
+##
 ## Call cheer(1.0) (arena.gd does) to make the crowd jump and throw their arms up.
 ## Grass and crowd size follow the graphics level (Gfx: Low / Medium / High).
 
@@ -43,12 +46,14 @@ func _ready() -> void:
 	_build_stands()
 	_build_side_crowd()
 	_build_zasuuls()
+	_build_archery_crowd()
 	_spawn_crowd()
 	_build_gers()
 	_build_flags()
 	_build_scatter()
 	_build_eagles()
 	_build_pollen()
+	_build_archery()
 
 
 func _process(delta: float) -> void:
@@ -232,7 +237,7 @@ func _build_banners() -> void:
 	for i in 9:
 		var k := i - 4
 		var s := 1.18 if k == 0 else 1.0           # the main banner in the middle is bigger
-		var t := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), Vector3(k * 2.4, 0, -13.5 + absf(k) * 0.3))
+		var t := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s), Vector3(k * 2.4, 0, -23.5 + absf(k) * 0.3))
 		var mi := _place("Tug", t)
 		_override(mi, "Horsehair", hair)
 
@@ -253,10 +258,13 @@ func _crowd_add(mesh_name: String, t: Transform3D, shoulder: float, zasuul := fa
 const HATS := ["mongol", "mongol", "cap", "scarf", "scarf", "bare"]
 
 
+const STAND_R := 32.0                 ## the grandstand: behind the archery range and the banners
+
+
 func _build_stands() -> void:
-	var r := 24.0
-	for i in 9:
-		var th := (i - 4) * 0.25
+	var r := STAND_R
+	for i in 8:
+		var th := (i - 3.5) * 0.16
 		var pos := Vector3(sin(th) * r, 0, -cos(th) * r)
 		var seg := Transform3D(Basis(Vector3.UP, -th), pos)
 		_place("StandSegment", seg)
@@ -370,7 +378,7 @@ func _build_flags() -> void:
 	cloth.set_shader_parameter("flag_tex", _tex("flag_mongolia.png"))
 	for i in 7:
 		var th := deg_to_rad(-60 + i * 20)
-		var pos := Vector3(sin(th) * 30.5, -0.03, -cos(th) * 30.5)
+		var pos := Vector3(sin(th) * (STAND_R + 6.5), -0.03, -cos(th) * (STAND_R + 6.5))   # behind the grandstand
 		# the cloth points with the wind (WIND_DIR in common.gdshaderinc)
 		var t := Transform3D(Basis(Vector3.UP, -0.55 + _rng.randf_range(-0.1, 0.1)), pos)
 		var mi := _place("Flag", t)
@@ -393,6 +401,8 @@ func _build_scatter() -> void:
 	var rock_mat := _shader("res://shaders/foliage.gdshader")
 	var rocks := {1: [], 2: [], 3: []}
 	for r in data.rocks:
+		if _keep_clear(Vector2(r[0], r[2])):
+			continue
 		var tr := Transform3D(Basis(Vector3.UP, r[4]).scaled(Vector3.ONE * r[3]), Vector3(r[0], r[1] - r[3] * 0.15, r[2]))
 		rocks[int(r[5])].append([tr])
 	for k in rocks:
@@ -417,6 +427,44 @@ func _build_eagles() -> void:
 		e.set_meta("speed", _rng.randf_range(0.08, 0.14) * (1 if i % 2 == 0 else -1))
 		add_child(e)
 		_eagles.append(e)
+
+
+## Places that must stay free: the grandstand and the archery range.
+func _keep_clear(p: Vector2) -> bool:
+	var r := p.length()
+	if r > STAND_R - 4.0 and r < STAND_R + 9.0 and absf(atan2(p.x, -p.y)) < 0.8:
+		return true
+	return p.x > -26.0 and p.x < 24.0 and p.y > -26.0 and p.y < -6.0
+
+
+# ---------------------------------------------------------------- archery (one map with the archery page)
+
+const ArcheryRange := preload("res://scripts/archery_range.gd")
+
+
+## Archers waiting their turn behind the shooting line, and a few people watching the wall.
+func _build_archery_crowd() -> void:
+	var line := ArcheryRange.LINE_X
+	var lane := ArcheryRange.LANE_Z
+	var face_range := Basis(Vector3.UP, PI * 0.5)          # look along the range, at the wall
+	for i in int(10 * crowd_density + 2):
+		var pos := Vector3(line - _rng.randf_range(2.3, 6.0), 0, lane + _rng.randf_range(-5.0, 5.0))
+		var b := face_range.rotated(Vector3.UP, _rng.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * _rng.randf_range(0.92, 1.06))
+		_crowd_add("Person_stand_" + HATS[_rng.randi() % HATS.size()], Transform3D(b, pos), 1.36)
+	for s: int in [-1, 1]:
+		for i in 3:
+			var pos := Vector3(ArcheryRange.WALL_X + _rng.randf_range(1.5, 4.0), 0, lane + s * _rng.randf_range(5.5, 8.0))
+			var b := Basis(Vector3.UP, atan2(-pos.x, -pos.z))      # they watch the wrestling
+			_crowd_add("Person_stand_" + HATS[_rng.randi() % HATS.size()], Transform3D(b, pos), 1.36)
+
+
+func _build_archery() -> void:
+	var ar := ArcheryRange.new()
+	ar.name = "ArcheryRange"
+	ar.person = _mesh["Person_stand_mongol"]
+	ar.archer_count = 3 if Gfx.level == Gfx.LOW else 4
+	ar.shadows = Gfx.level == Gfx.HIGH
+	add_child(ar)
 
 
 ## Floating seeds / pollen catching the sunlight.

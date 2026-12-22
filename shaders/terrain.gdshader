@@ -8,6 +8,8 @@ uniform sampler2D dirt_tex : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float ring_radius = 6.0;
 uniform float snow_height = 400.0;
+// the archery lane behind the field (scripts/archery_range.gd): x from, x to, z, half width
+uniform vec4 lane = vec4(-16.0, 16.0, -15.0, 2.0);
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -40,6 +42,8 @@ void fragment() {
 	// trampled wrestling circle (and a worn path ring around it)
 	vec3 dirt = texture(dirt_tex, p / 5.0).rgb;
 	float wear = (1.0 - smoothstep(ring_radius - 1.2, ring_radius + 0.6, dist)) * (0.55 + 0.45 * nc_fbm(p * 0.8));
+	float along = smoothstep(lane.x - 1.5, lane.x + 0.5, p.x) * (1.0 - smoothstep(lane.y - 0.5, lane.y + 1.5, p.x));
+	wear = max(wear, (1.0 - smoothstep(lane.w * 0.45, lane.w, abs(p.y - lane.z))) * along * (0.4 + 0.4 * nc_fbm(p * 0.9)));
 	vec3 col = mix(grass, mix(grass * vec3(1.1, 1.05, 0.8), dirt, 0.55), wear);
 	// rock on steep slopes
 	float slope = 1.0 - wnorm.y;
